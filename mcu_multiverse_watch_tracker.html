@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MARVEL ARCHIVE — Watch Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0A0A0B',
+            elevated: '#111113',
+            surfaceHover: '#161619',
+            borderSubtle: '#27272A',
+            textPrimary: '#F4F4F5',
+            textSecondary: '#8E8E93',
+            textTertiary: '#52525B',
+            marvelCrimson: '#E23636',
+            marvelCrimsonHover: '#C82828',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0A0A0B;
+      color: #F4F4F5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hairline Dividers */
+    .hairline-b {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hairline-row {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .hairline-t {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Minimal Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0A0A0B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272A;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3F3F46;
+    }
+
+    /* Minimal Native Select Styling */
+    select.editorial-select {
+      background-color: #0A0A0B;
+      color: #F4F4F5;
+      border: 1px solid #27272A;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.6rem center;
+      padding-right: 1.75rem;
+    }
+    select.editorial-select:focus {
+      outline: none;
+      border-color: #E23636;
+    }
+
+    /* Crisp Checkbox Transitions */
+    .watch-check {
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .watch-check:active {
+      transform: scale(0.92);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-marvelCrimson selection:text-white">
+
+  <!-- 1. EDITORIAL TOP BAR -->
+  <header class="sticky top-0 z-40 bg-obsidian/95 backdrop-blur-md hairline-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
+      
+      <!-- Minimalist Brand & View Switcher -->
+      <div class="flex items-center gap-8 h-full">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2 h-2 bg-marvelCrimson inline-block"></span>
+          <span class="font-semibold tracking-[0.14em] text-xs sm:text-sm uppercase text-textPrimary">MARVEL ARCHIVE</span>
+          <span class="hidden md:inline text-xs text-textTertiary font-mono">/ WATCH TRACKER</span>
+        </div>
+
+        <!-- View Switcher with #E23636 bottom border indicator -->
+        <nav class="hidden sm:flex items-center gap-6 h-full" aria-label="View Mode">
+          <button onclick="setViewMode('list')" data-view="list" class="view-tab h-full flex items-center text-xs font-medium tracking-wide border-b-2 border-marvelCrimson text-textPrimary transition">
+            List
+          </button>
+          <button onclick="setViewMode('timeline')" data-view="timeline" class="view-tab h-full flex items-center text-xs font-medium tracking-wide border-b-2 border-transparent text-textSecondary hover:text-textPrimary transition">
+            Timeline
+          </button>
+          <button onclick="setViewMode('phases')" data-view="phases" class="view-tab h-full flex items-center text-xs font-medium tracking-wide border-b-2 border-transparent text-textSecondary hover:text-textPrimary transition">
+            Phases
+          </button>
+          <button onclick="setViewMode('sagas')" data-view="sagas" class="view-tab h-full flex items-center text-xs font-medium tracking-wide border-b-2 border-transparent text-textSecondary hover:text-textPrimary transition">
+            Sagas
+          </button>
+        </nav>
+      </div>
+
+      <!-- Subtle Text Action Links -->
+      <div class="flex items-center gap-4 text-xs">
+        <button onclick="openAddModal()" class="text-textPrimary hover:text-marvelCrimson font-medium transition">
+          + Add
+        </button>
+        <button onclick="importMarvelExtrasPack()" class="text-textSecondary hover:text-textPrimary transition hidden md:inline">
+          Import Extras
+        </button>
+        
+        <!-- Export / Import / Reset Menu -->
+        <div class="relative" id="dataMenuContainer">
+          <button onclick="toggleDataMenu()" class="text-textSecondary hover:text-textPrimary transition flex items-center gap-1">
+            <span>Data</span>
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="dataMenu" class="hidden absolute right-0 mt-3 w-52 bg-elevated border border-borderSubtle shadow-2xl py-1.5 z-50">
+            <button onclick="importMarvelExtrasPack(); toggleDataMenu();" class="md:hidden w-full text-left px-3.5 py-2 text-xs text-textPrimary hover:bg-surfaceHover">
+              Import Extras Pack (+9)
+            </button>
+            <button onclick="exportData('json'); toggleDataMenu();" class="w-full text-left px-3.5 py-2 text-xs text-textPrimary hover:bg-surfaceHover">
+              Export JSON Backup
+            </button>
+            <button onclick="exportData('csv'); toggleDataMenu();" class="w-full text-left px-3.5 py-2 text-xs text-textPrimary hover:bg-surfaceHover">
+              Export CSV Spreadsheet
+            </button>
+            <label class="block w-full text-left px-3.5 py-2 text-xs text-textPrimary hover:bg-surfaceHover cursor-pointer">
+              Import JSON Backup
+              <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importJSON(event)" />
+            </label>
+            <div class="hairline-t my-1"></div>
+            <button onclick="openResetModal(); toggleDataMenu();" class="w-full text-left px-3.5 py-2 text-xs text-marvelCrimson hover:bg-surfaceHover">
+              Reset to Trello CSV (127)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile View Switcher Strip -->
+    <div class="sm:hidden flex items-center justify-around hairline-t bg-obsidian px-2">
+      <button onclick="setViewMode('list')" data-view="list" class="view-tab py-2.5 px-3 text-xs font-medium border-b-2 border-marvelCrimson text-textPrimary">List</button>
+      <button onclick="setViewMode('timeline')" data-view="timeline" class="view-tab py-2.5 px-3 text-xs font-medium border-b-2 border-transparent text-textSecondary">Timeline</button>
+      <button onclick="setViewMode('phases')" data-view="phases" class="view-tab py-2.5 px-3 text-xs font-medium border-b-2 border-transparent text-textSecondary">Phases</button>
+      <button onclick="setViewMode('sagas')" data-view="sagas" class="view-tab py-2.5 px-3 text-xs font-medium border-b-2 border-transparent text-textSecondary">Sagas</button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8">
+
+    <!-- 2. BOX-FREE EDITORIAL TELEMETRY STRIP -->
+    <section class="pt-6 pb-5 hairline-b">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-0 items-baseline">
+        
+        <!-- Metric 1: Overall Progress -->
+        <div class="md:col-span-4 md:pr-8">
+          <div class="text-[11px] uppercase tracking-[0.12em] text-textSecondary mb-1">Archive Completion</div>
+          <div class="flex items-baseline gap-3 tabular-nums">
+            <span id="metricTitlesFraction" class="text-2xl sm:text-3xl font-semibold tracking-tight text-textPrimary">70 / 127</span>
+            <span class="text-textTertiary">&middot;</span>
+            <span id="metricTitlesPercent" class="text-lg sm:text-xl font-mono text-textSecondary">55.1%</span>
+          </div>
+          <div class="mt-1 text-xs text-textTertiary tabular-nums">
+            <span id="metricEpisodesFraction">0 / 0</span> episodes logged
+          </div>
+        </div>
+
+        <!-- Metric 2: Watch Time Logged vs Remaining -->
+        <div class="md:col-span-4 md:px-8 md:border-l md:border-white/[0.08]">
+          <div class="text-[11px] uppercase tracking-[0.12em] text-textSecondary mb-1">Watch Time</div>
+          <div class="flex items-baseline gap-3 tabular-nums">
+            <span id="metricHoursWatched" class="text-2xl sm:text-3xl font-semibold tracking-tight text-textPrimary">0h watched</span>
+            <span class="text-textTertiary">&middot;</span>
+            <span id="metricHoursLeft" class="text-lg sm:text-xl font-mono text-textSecondary">0h left</span>
+          </div>
+          <div id="metricTimeSub" class="mt-1 text-xs text-textTertiary tabular-nums">
+            Calculated across current filter
+          </div>
+        </div>
+
+        <!-- Metric 3: Road to Doomsday -->
+        <div class="md:col-span-4 md:pl-8 md:border-l md:border-white/[0.08]">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] uppercase tracking-[0.12em] text-textSecondary">Avengers: Doomsday &middot; Dec 18</span>
+            <span class="text-[11px] font-mono text-textSecondary">17d left</span>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <div id="metricDoomsdayPace" class="text-sm sm:text-base font-medium text-textPrimary tabular-nums">
+              0 essential left
+            </div>
+            <button id="doomsdayQuickToggle" onclick="toggleRoadToDoomsday()" class="text-[11px] px-2.5 py-1 border border-borderSubtle text-textSecondary hover:text-textPrimary hover:border-textSecondary transition whitespace-nowrap">
+              Road to Doomsday
+            </button>
+          </div>
+          <div id="metricDoomsdaySub" class="mt-1 text-xs text-textTertiary tabular-nums">
+            Essential continuity pace
+          </div>
+        </div>
+      </div>
+
+      <!-- Sleek 2px Full-Width #E23636 Progress Line -->
+      <div class="w-full h-[2px] bg-white/[0.08] mt-5 overflow-hidden">
+        <div id="globalProgressLine" class="h-full bg-marvelCrimson transition-all duration-500" style="width: 55.1%"></div>
+      </div>
+
+      <!-- Borderless Horizontal Up Next Strip -->
+      <div class="mt-4 pt-3.5 hairline-t flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-textSecondary flex-shrink-0">
+          <span class="w-1.5 h-1.5 bg-marvelCrimson inline-block"></span>
+          <span>Up Next</span>
+          <span id="upNextOrderHint" class="text-textTertiary font-mono normal-case tracking-normal">(Release Order)</span>
+        </div>
+
+        <div id="upNextStripItems" class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DE-CLUTTERED SINGLE-ROW FILTER & SORT TOOLBAR -->
+    <section class="py-3.5 hairline-b sticky top-14 z-30 bg-obsidian/95 backdrop-blur-md">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        
+        <!-- Left: Bottom-Lined Search Input with / Shortcut -->
+        <div class="relative w-full lg:w-64 flex-shrink-0">
+          <input 
+            type="text" 
+            id="searchInput" 
+            placeholder="Search 127 titles..." 
+            oninput="handleSearch(this.value)"
+            class="w-full bg-transparent border-b border-borderSubtle focus:border-marvelCrimson py-1.5 pr-10 text-xs sm:text-sm text-textPrimary placeholder-textTertiary outline-none transition"
+          />
+          <kbd id="searchShortcutBadge" class="absolute right-1 top-1/2 -translate-y-1/2 text-[10px] font-mono text-textTertiary border border-borderSubtle px-1.5 py-0.5 pointer-events-none">/</kbd>
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-1 top-1/2 -translate-y-1/2 text-xs text-textSecondary hover:text-textPrimary">
+            Clear
+          </button>
+        </div>
+
+        <!-- Center: Clean Text Tabs for Status -->
+        <div class="flex items-center gap-5 overflow-x-auto py-0.5" role="tablist">
+          <button onclick="setStatusFilter('All')" data-status="All" class="status-tab text-xs font-medium whitespace-nowrap flex items-center gap-1.5 text-textPrimary transition">
+            <span class="status-dot w-1.5 h-1.5 bg-marvelCrimson inline-block"></span>
+            <span>All</span>
+          </button>
+          <button onclick="setStatusFilter('Unwatched')" data-status="Unwatched" class="status-tab text-xs font-medium whitespace-nowrap flex items-center gap-1.5 text-textSecondary hover:text-textPrimary transition">
+            <span class="status-dot w-1.5 h-1.5 bg-transparent inline-block"></span>
+            <span>Unwatched</span>
+          </button>
+          <button onclick="setStatusFilter('InProgress')" data-status="InProgress" class="status-tab text-xs font-medium whitespace-nowrap flex items-center gap-1.5 text-textSecondary hover:text-textPrimary transition">
+            <span class="status-dot w-1.5 h-1.5 bg-transparent inline-block"></span>
+            <span>In Progress</span>
+          </button>
+          <button onclick="setStatusFilter('Watched')" data-status="Watched" class="status-tab text-xs font-medium whitespace-nowrap flex items-center gap-1.5 text-textSecondary hover:text-textPrimary transition">
+            <span class="status-dot w-1.5 h-1.5 bg-transparent inline-block"></span>
+            <span>Watched</span>
+          </button>
+          <button onclick="setStatusFilter('Upcoming')" data-status="Upcoming" class="status-tab text-xs font-medium whitespace-nowrap flex items-center gap-1.5 text-textSecondary hover:text-textPrimary transition">
+            <span class="status-dot w-1.5 h-1.5 bg-transparent inline-block"></span>
+            <span>Upcoming</span>
+          </button>
+        </div>
+
+        <!-- Right: Compact Minimal Dropdown Selects + Clear Link -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="phaseFilter" onchange="setPhaseFilter(this.value)" aria-label="Filter by Phase" class="editorial-select text-xs py-1 pl-2.5">
+            <option value="All">All Phases</option>
+            <option value="Pre-Phase">Pre-Phase</option>
+            <option value="Phase 1">Phase 1</option>
+            <option value="Phase 2">Phase 2</option>
+            <option value="Phase 3">Phase 3</option>
+            <option value="Phase 4">Phase 4</option>
+            <option value="Phase 5">Phase 5</option>
+            <option value="Phase 6">Phase 6</option>
+          </select>
+
+          <select id="universeFilter" onchange="setUniverseFilter(this.value)" aria-label="Filter by Universe" class="editorial-select text-xs py-1 pl-2.5">
+            <option value="All">All Universes</option>
+            <option value="MCU-616">MCU-616</option>
+            <option value="Marvel TV">Marvel TV</option>
+            <option value="Fox X-Men">Fox X-Men</option>
+            <option value="Sony-Verse">Sony-Verse</option>
+            <option value="Legacy">Legacy</option>
+            <option value="Multiverse">Multiverse</option>
+          </select>
+
+          <select id="formatFilter" onchange="setFormatFilter(this.value)" aria-label="Filter by Format" class="editorial-select text-xs py-1 pl-2.5">
+            <option value="All">All Formats</option>
+            <option value="Movie">Movies</option>
+            <option value="Series">Series</option>
+            <option value="Special">Specials</option>
+          </select>
+
+          <select id="priorityFilter" onchange="setPriorityFilter(this.value)" aria-label="Filter by Priority" class="editorial-select text-xs py-1 pl-2.5">
+            <option value="All">All Priorities</option>
+            <option value="Essential">Essential</option>
+            <option value="Recommended">Recommended</option>
+            <option value="Optional">Optional</option>
+          </select>
+
+          <select id="sortFilter" onchange="setSortOrder(this.value)" aria-label="Sort Order" class="editorial-select text-xs py-1 pl-2.5">
+            <option value="release">Release Order</option>
+            <option value="chrono">Chronological Order</option>
+            <option value="board">Trello Order</option>
+            <option value="unwatched">Unwatched First</option>
+            <option value="rating">Highest Rated</option>
+          </select>
+
+          <button id="clearFiltersLink" onclick="resetFilters()" class="hidden text-xs text-marvelCrimson hover:underline font-medium pl-1">
+            Clear
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. HIGH-CONTRAST CONTENT VIEWPORT -->
+    <section id="watchlistViewport" class="pb-16">
+      <!-- Rendered dynamically -->
+    </section>
+
+  </main>
+
+  <!-- MINIMAL FOOTER -->
+  <footer class="hairline-t py-6 text-xs text-textTertiary">
+    <div class="max-w-7xl mx-auto px-4 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div>MARVEL ARCHIVE &middot; Personal Watch Tracker</div>
+      <div id="footerCountSummary" class="tabular-nums">127 items stored locally &middot; Reference Date Dec 1, 2026</div>
+    </div>
+  </footer>
+
+  <!-- 5. MINIMALIST DETAIL MODAL -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4" onclick="if(event.target === this) closeDetailModal()">
+    <div class="bg-elevated border border-borderSubtle max-w-lg w-full p-6 space-y-5 shadow-2xl">
+      
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-4 pb-4 hairline-b">
+        <div>
+          <div id="modalTopMeta" class="text-[11px] uppercase tracking-[0.12em] text-textSecondary font-mono">
+            PHASE 1 &middot; MCU-616 &middot; MOVIE
+          </div>
+          <h2 id="modalTitle" class="text-xl sm:text-2xl font-semibold text-textPrimary tracking-tight mt-1">
+            Iron Man
+          </h2>
+          <div id="modalSubMeta" class="text-xs text-textSecondary mt-1 tabular-nums">
+            2008-05-02 &middot; Chronological #6 &middot; 2h 06m
+          </div>
+        </div>
+        <button onclick="closeDetailModal()" class="text-textSecondary hover:text-textPrimary text-sm px-2 py-1">
+          &#10005;
+        </button>
+      </div>
+
+      <!-- Watch Status & Episode Stepper -->
+      <div class="space-y-4 pb-4 hairline-b">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-textPrimary">Completion Status</div>
+            <div class="text-[11px] text-textSecondary">Toggle watched state or adjust episode count</div>
+          </div>
+          <button id="modalWatchToggle" onclick="toggleModalWatched()" class="px-4 py-1.5 text-xs font-medium transition">
+            Mark Watched
+          </button>
+        </div>
+
+        <!-- Episode Stepper (Series Only) -->
+        <div id="modalEpisodeStepperBox" class="hidden pt-3 hairline-t">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="text-textSecondary">Episode Progress</span>
+            <span id="modalEpCountLabel" class="font-mono text-textPrimary tabular-nums">0 / 9</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="adjustModalEpisodes(-1)" class="w-8 h-8 border border-borderSubtle hover:border-textSecondary text-textPrimary text-sm font-mono transition">-</button>
+            <div class="flex-1 h-[2px] bg-white/10">
+              <div id="modalEpProgressBar" class="h-full bg-marvelCrimson transition-all duration-200" style="width: 0%"></div>
+            </div>
+            <button type="button" onclick="adjustModalEpisodes(1)" class="w-8 h-8 border border-borderSubtle hover:border-textSecondary text-textPrimary text-sm font-mono transition">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editorial Metadata Grid -->
+      <div class="grid grid-cols-2 gap-4 text-xs pb-4 hairline-b">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-textTertiary mb-1">Post-Credits</div>
+          <div id="modalPostCreditsText" class="text-textPrimary">1 End</div>
+        </div>
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-textTertiary mb-1">Streaming Platform</div>
+          <div id="modalPlatformText" class="text-textPrimary">Disney+</div>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Universe</label>
+          <select id="modalUniverseSelect" class="editorial-select w-full text-xs py-1.5 pl-2.5">
+            <option value="MCU-616">MCU-616</option>
+            <option value="Marvel TV">Marvel TV</option>
+            <option value="Fox X-Men">Fox X-Men</option>
+            <option value="Sony-Verse">Sony-Verse</option>
+            <option value="Legacy">Legacy</option>
+            <option value="Multiverse">Multiverse</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Continuity Priority</label>
+          <select id="modalPrioritySelect" class="editorial-select w-full text-xs py-1.5 pl-2.5">
+            <option value="Essential">Essential</option>
+            <option value="Recommended">Recommended</option>
+            <option value="Optional">Optional</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Rating & Personal Notes -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] uppercase tracking-wider text-textTertiary">Rating</span>
+          <div id="modalStarContainer" class="flex items-center gap-2">
+            <!-- Stars injected via JS -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1.5">Personal Notes</label>
+          <textarea id="modalNotesInput" rows="3" placeholder="Add notes, thoughts, or post-credit reminders..." class="w-full bg-obsidian border border-borderSubtle focus:border-marvelCrimson p-3 text-xs text-textPrimary placeholder-textTertiary outline-none resize-none"></textarea>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-between pt-4 hairline-t text-xs">
+        <div class="flex items-center gap-4">
+          <a id="modalTrelloLink" href="#" target="_blank" rel="noopener noreferrer" class="text-textSecondary hover:text-textPrimary underline underline-offset-4">
+            Trello Card &nearr;
+          </a>
+          <button onclick="deleteCurrentModalItem()" id="modalDeleteBtn" class="hidden text-marvelCrimson hover:underline">
+            Delete
+          </button>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="closeDetailModal()" class="text-textSecondary hover:text-textPrimary px-3 py-1.5">
+            Cancel
+          </button>
+          <button onclick="saveDetailModal()" class="bg-marvelCrimson hover:bg-marvelCrimsonHover text-white font-medium px-4 py-1.5 transition">
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TITLE MODAL -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4" onclick="if(event.target === this) closeAddModal()">
+    <div class="bg-elevated border border-borderSubtle max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 hairline-b">
+        <h3 class="text-sm font-semibold uppercase tracking-[0.12em] text-textPrimary">Add Archive Entry</h3>
+        <button onclick="closeAddModal()" class="text-textSecondary hover:text-textPrimary text-sm">&#10005;</button>
+      </div>
+
+      <form onsubmit="handleAddTitle(event)" class="space-y-3.5 text-xs">
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Title *</label>
+          <input type="text" id="addTitleInput" required placeholder="e.g., Nova Season 1" class="w-full bg-obsidian border border-borderSubtle focus:border-marvelCrimson px-3 py-2 text-textPrimary outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Phase</label>
+            <select id="addPhaseInput" class="editorial-select w-full py-1.5 pl-2.5">
+              <option value="Pre-Phase">Pre-Phase</option>
+              <option value="Phase 1">Phase 1</option>
+              <option value="Phase 2">Phase 2</option>
+              <option value="Phase 3">Phase 3</option>
+              <option value="Phase 4">Phase 4</option>
+              <option value="Phase 5">Phase 5</option>
+              <option value="Phase 6" selected>Phase 6</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Format</label>
+            <select id="addTypeInput" onchange="toggleAddEpisodesField(this.value)" class="editorial-select w-full py-1.5 pl-2.5">
+              <option value="Movie">Movie</option>
+              <option value="Series">Series</option>
+              <option value="Special">Special</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Universe</label>
+            <select id="addUniverseInput" class="editorial-select w-full py-1.5 pl-2.5">
+              <option value="MCU-616">MCU-616</option>
+              <option value="Marvel TV">Marvel TV</option>
+              <option value="Fox X-Men">Fox X-Men</option>
+              <option value="Sony-Verse">Sony-Verse</option>
+              <option value="Legacy">Legacy</option>
+              <option value="Multiverse">Multiverse</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Priority</label>
+            <select id="addPriorityInput" class="editorial-select w-full py-1.5 pl-2.5">
+              <option value="Essential">Essential</option>
+              <option value="Recommended" selected>Recommended</option>
+              <option value="Optional">Optional</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Release Date</label>
+            <input type="text" id="addDateInput" value="TBA" placeholder="YYYY-MM-DD" class="w-full bg-obsidian border border-borderSubtle focus:border-marvelCrimson px-3 py-1.5 text-textPrimary outline-none" />
+          </div>
+          <div id="addEpisodesWrapper" class="hidden">
+            <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Episodes</label>
+            <input type="number" id="addEpisodesInput" min="1" max="50" value="8" class="w-full bg-obsidian border border-borderSubtle focus:border-marvelCrimson px-3 py-1.5 text-textPrimary outline-none" />
+          </div>
+          <div id="addRuntimeWrapper">
+            <label class="block text-[11px] uppercase tracking-wider text-textTertiary mb-1">Runtime (mins)</label>
+            <input type="number" id="addRuntimeInput" min="5" max="1500" value="130" class="w-full bg-obsidian border border-borderSubtle focus:border-marvelCrimson px-3 py-1.5 text-textPrimary outline-none" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 pt-1 cursor-pointer text-textSecondary hover:text-textPrimary">
+          <input type="checkbox" id="addWatchedInput" class="w-3.5 h-3.5 accent-marvelCrimson" />
+          <span>Mark as already watched</span>
+        </label>
+
+        <div class="flex justify-end gap-3 pt-4 hairline-t">
+          <button type="button" onclick="closeAddModal()" class="text-textSecondary hover:text-textPrimary px-3 py-1.5">Cancel</button>
+          <button type="submit" class="bg-marvelCrimson hover:bg-marvelCrimsonHover text-white font-medium px-4 py-1.5">Add Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RESET CONFIRMATION MODAL -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4" onclick="if(event.target === this) closeResetModal()">
+    <div class="bg-elevated border border-borderSubtle max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <h3 class="text-sm font-semibold uppercase tracking-wider text-textPrimary">Reset Archive Data?</h3>
+      <p class="text-xs text-textSecondary leading-relaxed">
+        This restores the original 127 items from your Trello export (70 watched, 57 unwatched) and removes custom additions.
+      </p>
+      <div class="flex justify-end gap-3 pt-3 hairline-t text-xs">
+        <button onclick="closeResetModal()" class="text-textSecondary hover:text-textPrimary px-3 py-1.5">Cancel</button>
+        <button onclick="confirmResetData()" class="bg-marvelCrimson hover:bg-marvelCrimsonHover text-white font-medium px-4 py-1.5">Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINIMAL TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-12 opacity-0 transition-all duration-200 pointer-events-none">
+    <div class="bg-elevated border border-borderSubtle text-textPrimary px-4 py-2.5 text-xs flex items-center gap-2.5 shadow-2xl">
+      <span class="w-1.5 h-1.5 bg-marvelCrimson inline-block"></span>
+      <span id="toastMsg">Saved</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ALL 127 PRE-LOADED ITEMS FROM USER'S TRELLO CSV (70 WATCHED, 57 UNWATCHED)
+    // =========================================================================
+    const INITIAL_MCU_DATA = [
+      // --- PRE-PHASE (13/13 watched) ---
+      { id: 1, title: "Blade", releaseDate: "1998-08-21", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 10, runtimeMins: 120, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Recommended", platform: "VOD / Max", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/CZnMJmLN/103-blade-1998-08-21" },
+      { id: 2, title: "X-Men", releaseDate: "2000-06-14", phase: "Pre-Phase", type: "Movie", universe: "Fox X-Men", chronoOrder: 12, runtimeMins: 104, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/xVGQfelt/97-x-men-2000-06-14" },
+      { id: 3, title: "Spider-Man", releaseDate: "2002-05-03", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 13, runtimeMins: 121, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Essential", platform: "Disney+ / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/60Durega/102-spider-man-2002-05-03" },
+      { id: 4, title: "Blade II", releaseDate: "2002-06-13", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 14, runtimeMins: 117, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Optional", platform: "VOD / Max", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/72BpcJay/104-blade-2-2002-06-13" },
+      { id: 5, title: "X2: X-Men United", releaseDate: "2003-05-02", phase: "Pre-Phase", type: "Movie", universe: "Fox X-Men", chronoOrder: 15, runtimeMins: 134, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/OexXdkbn/93-x2-x-men-united-2003-05-02" },
+      { id: 6, title: "The Punisher", releaseDate: "2004-04-16", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 16, runtimeMins: 124, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Optional", platform: "VOD / Prime", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/D0pziNWV/111-the-punisher-2004-04-16" },
+      { id: 7, title: "Spider-Man 2", releaseDate: "2004-06-14", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 17, runtimeMins: 127, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Essential", platform: "Disney+ / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/DMEXpOWl/101-spider-man-2-2004-06-14" },
+      { id: 8, title: "Blade: Trinity", releaseDate: "2004-12-08", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 18, runtimeMins: 113, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Unrated)", priority: "Optional", platform: "VOD / Max", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/G8wZ8bb1/105-blade-trinity-2004-12-08" },
+      { id: 9, title: "Fantastic Four", releaseDate: "2005-06-14", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 19, runtimeMins: 106, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/LoumKyD3/106-fantastic-four-2005-06-14" },
+      { id: 10, title: "X-Men: The Last Stand", releaseDate: "2006-05-25", phase: "Pre-Phase", type: "Movie", universe: "Fox X-Men", chronoOrder: 20, runtimeMins: 104, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/KmNhsS9j/98-x-men-the-last-stand-2006-0525" },
+      { id: 11, title: "Ghost Rider", releaseDate: "2007-02-16", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 21, runtimeMins: 110, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Optional", platform: "VOD / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/PM64yrKO/109-ghost-rider-2007-02-16" },
+      { id: 12, title: "Spider-Man 3", releaseDate: "2007-05-01", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 22, runtimeMins: 139, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Essential", platform: "Disney+ / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0R7PD0mp/99-spider-man-3-2007-05-01" },
+      { id: 13, title: "Fantastic Four: Rise of the Silver Surfer", releaseDate: "2007-06-15", phase: "Pre-Phase", type: "Movie", universe: "Legacy", chronoOrder: 23, runtimeMins: 92, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/Tivf7zLX/107-fantastic-four-rise-of-the-silver-surfer-2007-06-15" },
+
+      // --- PHASE 1 (11/11 watched) ---
+      { id: 14, title: "Iron Man", releaseDate: "2008-05-02", phase: "Phase 1", type: "Movie", universe: "MCU-616", chronoOrder: 6, runtimeMins: 126, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Nick Fury)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/Lr3dHEH7/1-iron-man-2008-05-02" },
+      { id: 15, title: "Punisher: War Zone", releaseDate: "2008-05-05", phase: "Phase 1", type: "Movie", universe: "Legacy", chronoOrder: 24, runtimeMins: 103, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Optional", platform: "VOD / Lionsgate", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/DUpSdHLV/112-punisher-war-zone-2008-05-05" },
+      { id: 16, title: "The Incredible Hulk", releaseDate: "2008-06-13", phase: "Phase 1", type: "Movie", universe: "MCU-616", chronoOrder: 8, runtimeMins: 112, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (Tony Stark)", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/QdxKwWAh/2-the-incredible-hulk-2008-06-13" },
+      { id: 17, title: "X-Men Origins: Wolverine", releaseDate: "2009-05-01", phase: "Phase 1", type: "Movie", universe: "Fox X-Men", chronoOrder: 9, runtimeMins: 107, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Optional", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/U6rDRVpI/114-x-men-origins-wolverine-2009-05-01" },
+      { id: 18, title: "Iron Man 2", releaseDate: "2010-05-07", phase: "Phase 1", type: "Movie", universe: "MCU-616", chronoOrder: 7, runtimeMins: 124, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Mjolnir)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/StJhTEkh/3-iron-man-2-2010-05-07" },
+      { id: 19, title: "Thor", releaseDate: "2011-05-06", phase: "Phase 1", type: "Movie", universe: "MCU-616", chronoOrder: 11, runtimeMins: 115, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Tesseract)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1foSWeoC/4-thor-2011-05-06" },
+      { id: 20, title: "X-Men: First Class", releaseDate: "2011-06-03", phase: "Phase 1", type: "Movie", universe: "Fox X-Men", chronoOrder: 5, runtimeMins: 132, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/S03kbq3l/81-x-men-first-class-2011-06-03" },
+      { id: 21, title: "Captain America: The First Avenger", releaseDate: "2011-07-22", phase: "Phase 1", type: "Movie", universe: "MCU-616", chronoOrder: 1, runtimeMins: 124, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Avengers Teaser)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/98K7gH5N/5-captain-america-the-firstt-avenger-2011-07-22" },
+      { id: 22, title: "Ghost Rider: Spirit of Vengeance", releaseDate: "2012-02-17", phase: "Phase 1", type: "Movie", universe: "Legacy", chronoOrder: 25, runtimeMins: 96, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Optional", platform: "VOD / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6kY8S3zL/110-ghost-rider-spirit-of-vengeance-2012-02-17" },
+      { id: 23, title: "The Avengers", releaseDate: "2012-05-04", phase: "Phase 1", type: "Movie", universe: "MCU-616", chronoOrder: 26, runtimeMins: 143, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (Thanos) + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2y8X0m9K/6-the-avengers-2012-05-04" },
+      { id: 24, title: "The Amazing Spider-Man", releaseDate: "2012-06-03", phase: "Phase 1", type: "Movie", universe: "Sony-Verse", chronoOrder: 27, runtimeMins: 136, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid", priority: "Essential", platform: "Disney+ / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4p9W1n2M/100-the-amazing-spider-man-2012-06-03" },
+
+      // --- PHASE 2 (15/16 watched; Agents of S.H.I.E.L.D. Season 3 unwatched) ---
+      { id: 25, title: "Iron Man 3", releaseDate: "2013-05-03", phase: "Phase 2", type: "Movie", universe: "MCU-616", chronoOrder: 28, runtimeMins: 130, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Bruce Banner)", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7r3V5b1N/7-iron-man-3-2013-05-03" },
+      { id: 26, title: "The Wolverine", releaseDate: "2013-06-26", phase: "Phase 2", type: "Movie", universe: "Fox X-Men", chronoOrder: 29, runtimeMins: 126, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (DOFP Tease)", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8t4C6v2P/115-the-wolverine-2013-06-26" },
+      { id: 27, title: "Agents of S.H.I.E.L.D. Season 1", releaseDate: "2013-09-24", phase: "Phase 2", type: "Series", universe: "Marvel TV", chronoOrder: 30, runtimeMins: 946, totalEpisodes: 22, watchedEpisodes: 22, postCredits: "Finale Stinger", priority: "Optional", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9u5D7w3Q/41-agents-of-shield-season-1-2013-09-24" },
+      { id: 28, title: "Thor: The Dark World", releaseDate: "2013-11-08", phase: "Phase 2", type: "Movie", universe: "MCU-616", chronoOrder: 31, runtimeMins: 112, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1v6E8x4R/8-thor-the-dark-world-2013-11-08" },
+      { id: 29, title: "Captain America: The Winter Soldier", releaseDate: "2014-04-04", phase: "Phase 2", type: "Movie", universe: "MCU-616", chronoOrder: 32, runtimeMins: 136, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2w7F9y5S/9-captain-america-the-winter-soldier-2014-04-04" },
+      { id: 30, title: "The Amazing Spider-Man 2", releaseDate: "2014-04-24", phase: "Phase 2", type: "Movie", universe: "Sony-Verse", chronoOrder: 33, runtimeMins: 142, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid", priority: "Essential", platform: "Disney+ / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/3x8G0z6T/108-the-amazing-spider-man-2-2014-04-24" },
+      { id: 31, title: "X-Men: Days of Future Past", releaseDate: "2014-05-23", phase: "Phase 2", type: "Movie", universe: "Fox X-Men", chronoOrder: 34, runtimeMins: 132, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Apocalypse)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4y9H1a7U/82-x-men-days-of-future-past-2014-05-23" },
+      { id: 32, title: "Guardians of the Galaxy", releaseDate: "2014-08-01", phase: "Phase 2", type: "Movie", universe: "MCU-616", chronoOrder: 35, runtimeMins: 121, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/5z0J2b8V/10-guardians-of-the-galaxy-2014-08-01" },
+      { id: 33, title: "Agents of S.H.I.E.L.D. Season 2", releaseDate: "2014-09-23", phase: "Phase 2", type: "Series", universe: "Marvel TV", chronoOrder: 37, runtimeMins: 946, totalEpisodes: 22, watchedEpisodes: 22, postCredits: "Finale Stinger", priority: "Optional", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6a1K3c9W/42-agents-of-shield-season-2-2014-09-23" },
+      { id: 34, title: "Agent Carter Season 1", releaseDate: "2015-01-06", phase: "Phase 2", type: "Series", universe: "Marvel TV", chronoOrder: 2, runtimeMins: 336, totalEpisodes: 8, watchedEpisodes: 8, postCredits: "None", priority: "Optional", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7b2L4d0X/48-agent-carter-season-1-2015-01-06" },
+      { id: 35, title: "Daredevil Season 1", releaseDate: "2015-04-10", phase: "Phase 2", type: "Series", universe: "Marvel TV", chronoOrder: 38, runtimeMins: 702, totalEpisodes: 13, watchedEpisodes: 13, postCredits: "None", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8c3M5e1Y/50-daredevil-season-1-2015-04-10" },
+      { id: 36, title: "Avengers: Age of Ultron", releaseDate: "2015-05-01", phase: "Phase 2", type: "Movie", universe: "MCU-616", chronoOrder: 39, runtimeMins: 141, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (Thanos Gauntlet)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9d4N6f2Z/11-avengers-age-of-ultron-2015-05-01" },
+      { id: 37, title: "Ant-Man", releaseDate: "2015-07-17", phase: "Phase 2", type: "Movie", universe: "MCU-616", chronoOrder: 40, runtimeMins: 117, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0e5P7g3A/12-ant-man-2015-07-17" },
+      { id: 38, title: "Fantastic Four (2015)", releaseDate: "2015-08-06", phase: "Phase 2", type: "Movie", universe: "Legacy", chronoOrder: 41, runtimeMins: 100, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Optional", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1f6Q8h4B/113-fantastic-four-reboot-2015-08-06" },
+      { id: 39, title: "Agents of S.H.I.E.L.D. Season 3", releaseDate: "2015-09-29", phase: "Phase 2", type: "Series", universe: "Marvel TV", chronoOrder: 43, runtimeMins: 946, totalEpisodes: 22, watchedEpisodes: 0, postCredits: "Finale Stinger", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2g7R9j5C/43-agents-of-shield-season-3-2015-09-29" },
+      { id: 40, title: "Jessica Jones Season 1", releaseDate: "2015-11-20", phase: "Phase 2", type: "Series", universe: "Marvel TV", chronoOrder: 42, runtimeMins: 689, totalEpisodes: 13, watchedEpisodes: 13, postCredits: "None", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/3h8S0k6D/53-jessica-jones-season-1-2015-11-20" },
+
+      // --- PHASE 3 (21/38 watched) ---
+      { id: 41, title: "Agent Carter Season 2", releaseDate: "2016-01-19", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 3, runtimeMins: 420, totalEpisodes: 10, watchedEpisodes: 10, postCredits: "None", priority: "Optional", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4j9T1m7E/49-agent-carter-season-2-2016-01-19" },
+      { id: 42, title: "Deadpool", releaseDate: "2016-02-12", phase: "Phase 3", type: "Movie", universe: "Fox X-Men", chronoOrder: 45, runtimeMins: 108, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Ferris Bueller)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/5k0U2n8F/84-deadpool-1-2016-02-12" },
+      { id: 43, title: "Daredevil Season 2", releaseDate: "2016-03-18", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 44, runtimeMins: 702, totalEpisodes: 13, watchedEpisodes: 13, postCredits: "None", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6m1V3p9G/51-daredevil-season-2-2016-03-18" },
+      { id: 44, title: "Captain America: Civil War", releaseDate: "2016-05-06", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 46, runtimeMins: 147, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7n2W4q0H/13-captain-america-civil-war-2016-05-06" },
+      { id: 45, title: "X-Men: Apocalypse", releaseDate: "2016-05-19", phase: "Phase 3", type: "Movie", universe: "Fox X-Men", chronoOrder: 47, runtimeMins: 144, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Essex Corp)", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8p3X5r1J/83-x-men-apocalypse-2016-05-19" },
+      { id: 46, title: "Agents of S.H.I.E.L.D. Season 4", releaseDate: "2016-09-20", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 52, runtimeMins: 946, totalEpisodes: 22, watchedEpisodes: 0, postCredits: "Finale Stinger", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9q4Y6s2K/44-agents-of-shield-season-4-2016-09-20" },
+      { id: 47, title: "Luke Cage Season 1", releaseDate: "2016-09-30", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 48, runtimeMins: 715, totalEpisodes: 13, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0r5Z7t3L/56-luke-cage-season-1-2016-09-30" },
+      { id: 48, title: "Doctor Strange", releaseDate: "2016-11-04", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 50, runtimeMins: 115, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1s6A8u4M/14-doctor-strange-2016-11-04" },
+      { id: 49, title: "Logan", releaseDate: "2017-03-03", phase: "Phase 3", type: "Movie", universe: "Fox X-Men", chronoOrder: 78, runtimeMins: 137, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "None", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2t7B9v5N/85-logan-2017-03-03" },
+      { id: 50, title: "Iron Fist Season 1", releaseDate: "2017-03-17", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 49, runtimeMins: 715, totalEpisodes: 13, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/3u8C0w6P/58-iron-fist-season-1-2017-03-17" },
+      { id: 51, title: "Guardians of the Galaxy Vol. 2", releaseDate: "2017-05-05", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 36, runtimeMins: 136, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "5 Mid/End Scenes", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4v9D1x7Q/15-guardians-of-the-galaxy-vol-2-2017-05-05" },
+      { id: 52, title: "Spider-Man: Homecoming", releaseDate: "2017-07-07", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 51, runtimeMins: 133, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End (Cap PSA)", priority: "Essential", platform: "Disney+ / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/5w0E2y8R/16-spider-man-home-coming-2017-07-07" },
+      { id: 53, title: "The Defenders", releaseDate: "2017-08-18", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 53, runtimeMins: 424, totalEpisodes: 8, watchedEpisodes: 0, postCredits: "None", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6x1F3z9S/60-the-defenders-miniseries-2017-08-18" },
+      { id: 54, title: "Marvel's Inhumans Season 1", releaseDate: "2017-09-29", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 54, runtimeMins: 344, totalEpisodes: 8, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7y2G4a0T/63-marvels-inhumans-season-1-2017-09-29" },
+      { id: 55, title: "Thor: Ragnarok", releaseDate: "2017-11-03", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 58, runtimeMins: 130, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8z3H5b1U/17-thor-ragnarok-2017-11-03" },
+      { id: 56, title: "The Punisher Season 1", releaseDate: "2017-11-17", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 55, runtimeMins: 689, totalEpisodes: 13, watchedEpisodes: 13, postCredits: "None", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9a4J6c2V/61-the-punisher-season-1-2017-11-17" },
+      { id: 57, title: "Marvel's Runaways Season 1", releaseDate: "2017-11-21", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 56, runtimeMins: 500, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+ / Hulu", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0b5K7d3W/64-marvels-runaway-season-1-2017-11-21" },
+      { id: 58, title: "Agents of S.H.I.E.L.D. Season 5", releaseDate: "2017-12-01", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 62, runtimeMins: 946, totalEpisodes: 22, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1c6L8e4X/45-agents-of-shield-season-5-2017-12-01" },
+      { id: 59, title: "Black Panther", releaseDate: "2018-02-16", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 48, runtimeMins: 134, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2d7M9f5Y/18-black-panther-2018-02-16" },
+      { id: 60, title: "Jessica Jones Season 2", releaseDate: "2018-03-08", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 57, runtimeMins: 676, totalEpisodes: 13, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/3e8N0g6Z/54-jessica-jones-season-2-2018-03-08" },
+      { id: 61, title: "Avengers: Infinity War", releaseDate: "2018-04-27", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 64, runtimeMins: 149, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Nick Fury Pager)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4f9P1h7A/19-avengers-infinity-war-2018-04-27" },
+      { id: 62, title: "Deadpool 2", releaseDate: "2018-05-15", phase: "Phase 3", type: "Movie", universe: "Fox X-Men", chronoOrder: 65, runtimeMins: 119, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "4 Mid-Credit Scenes", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/5g0Q2j8B/86-deadpool-2-2018-05-15" },
+      { id: 74, title: "Cloak & Dagger Season 1", releaseDate: "2018-06-07", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 59, runtimeMins: 440, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+ / Hulu", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7v2C4x0P/67-cloak-dagger-season-1-2018-06-07" },
+      { id: 63, title: "Luke Cage Season 2", releaseDate: "2018-06-22", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 60, runtimeMins: 754, totalEpisodes: 13, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6h1R3k9C/57-luke-cage-season-2-2018-06-22" },
+      { id: 64, title: "Ant-Man and the Wasp", releaseDate: "2018-07-06", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 63, runtimeMins: 118, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7j2S4m0D/20-ant-man-and-the-wasp-2018-07-06" },
+      { id: 65, title: "Iron Fist Season 2", releaseDate: "2018-09-07", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 61, runtimeMins: 530, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8k3T5n1E/59-iron-fist-season-2-2018-09-07" },
+      { id: 70, title: "Venom", releaseDate: "2018-10-05", phase: "Phase 3", type: "Movie", universe: "Sony-Verse", chronoOrder: 66, runtimeMins: 112, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End (Spider-Verse)", priority: "Recommended", platform: "Disney+ / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/3r8Y0t6K/88-venom-2018-10-05" },
+      { id: 66, title: "Daredevil Season 3", releaseDate: "2018-10-19", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 67, runtimeMins: 689, totalEpisodes: 13, watchedEpisodes: 13, postCredits: "None", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9m4U6p2F/52-daredevil-season-3-2018-10-19" },
+      { id: 67, title: "Marvel's Runaways Season 2", releaseDate: "2018-12-21", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 68, runtimeMins: 650, totalEpisodes: 13, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+ / Hulu", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0n5V7q3G/65-marvels-runaways-season-2-2018-12-21" },
+      { id: 68, title: "The Punisher Season 2", releaseDate: "2019-01-18", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 69, runtimeMins: 676, totalEpisodes: 13, watchedEpisodes: 13, postCredits: "None", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1p6W8r4H/62-the-punishes-season-2-2019-01-18" },
+      { id: 71, title: "Captain Marvel", releaseDate: "2019-03-08", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 4, runtimeMins: 123, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End (Goose)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4s9Z1u7L/21-captain-marvel-2019-03-08" },
+      { id: 75, title: "Cloak & Dagger Season 2", releaseDate: "2019-04-04", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 70, runtimeMins: 440, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+ / Hulu", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8w3D5y1Q/68-cloak-dagger-season-2-2019-04-04" },
+      { id: 72, title: "Avengers: Endgame", releaseDate: "2019-04-26", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 72, runtimeMins: 181, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "Audio Clank Only", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/5t0A2v8M/22-avengers-endgame-2019-04-26" },
+      { id: 73, title: "Agents of S.H.I.E.L.D. Season 6", releaseDate: "2019-05-10", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 73, runtimeMins: 559, totalEpisodes: 13, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6u1B3w9N/46-agents-of-shield-season-6-2019-05-10" },
+      { id: 69, title: "Jessica Jones Season 3", releaseDate: "2019-06-14", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 71, runtimeMins: 676, totalEpisodes: 13, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2q7X9s5J/55-jessica-jones-season-3-2019-06-14" },
+      { id: 76, title: "Spider-Man: Far From Home", releaseDate: "2019-07-02", phase: "Phase 3", type: "Movie", universe: "MCU-616", chronoOrder: 77, runtimeMins: 129, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (JJJ) + 1 End (Skrulls)", priority: "Essential", platform: "Disney+ / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9x4E6z2R/23-spider-man-far-from-home-2019-07-02" },
+      { id: 77, title: "Marvel's Runaways Season 3", releaseDate: "2019-12-13", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 74, runtimeMins: 500, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+ / Hulu", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0y5F7a3S/66-marvels-runaways-season-3-2019-12-13" },
+      { id: 78, title: "Agents of S.H.I.E.L.D. Season 7", releaseDate: "2020-05-27", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 75, runtimeMins: 559, totalEpisodes: 13, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1z6G8b4T/47-agents-of-shield-season-7-2020-05-27" },
+
+      // --- PHASE 4 (6/20 watched) ---
+      { id: 79, title: "WandaVision Season 1", releaseDate: "2021-01-15", phase: "Phase 4", type: "Series", universe: "MCU-616", chronoOrder: 76, runtimeMins: 350, totalEpisodes: 9, watchedEpisodes: 0, postCredits: "Eps 7, 8 & 9 Stingers", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2a7H9c5U/69-wandavision-season-1-2021-01-15" },
+      { id: 80, title: "The Falcon and the Winter Soldier Season 1", releaseDate: "2021-03-19", phase: "Phase 4", type: "Series", universe: "MCU-616", chronoOrder: 79, runtimeMins: 325, totalEpisodes: 6, watchedEpisodes: 0, postCredits: "Eps 5 & 6 Stingers", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/3b8J0d6V/70-the-falcon-and-the-winter-soldier-season-1-2021-03-19" },
+      { id: 81, title: "Loki Season 1", releaseDate: "2021-06-09", phase: "Phase 4", type: "Series", universe: "MCU-616", chronoOrder: 80, runtimeMins: 295, totalEpisodes: 6, watchedEpisodes: 0, postCredits: "Eps 4 & 6 Stingers", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4c9K1e7W/71-loki-season-1-2021-06-09" },
+      { id: 82, title: "Black Widow", releaseDate: "2021-07-09", phase: "Phase 4", type: "Movie", universe: "MCU-616", chronoOrder: 47, runtimeMins: 134, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Valentina & Yelena)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/5d0L2f8X/24-black-widow-2021-07-09" },
+      { id: 83, title: "Marvel's What If...? Season 1", releaseDate: "2021-08-11", phase: "Phase 4", type: "Series", universe: "Multiverse", chronoOrder: 81, runtimeMins: 295, totalEpisodes: 9, watchedEpisodes: 0, postCredits: "Ep 9 Mid-Credit", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6e1M3g9Y/72-marvels-what-if-season-1-2021-08-11" },
+      { id: 84, title: "Shang-Chi and the Legend of the Ten Rings", releaseDate: "2021-09-03", phase: "Phase 4", type: "Movie", universe: "MCU-616", chronoOrder: 82, runtimeMins: 132, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (Ten Rings) + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7f2N4h0Z/25-shang-chi-and-the-legend-of-the-ten-rings-2021-09-03" },
+      { id: 85, title: "Venom: Let There Be Carnage", releaseDate: "2021-10-01", phase: "Phase 4", type: "Movie", universe: "Sony-Verse", chronoOrder: 83, runtimeMins: 97, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (MCU Crossover)", priority: "Recommended", platform: "Disney+ / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8g3P5j1A/89-venom-let-there-be-carnage-2021-10-01" },
+      { id: 86, title: "Eternals", releaseDate: "2021-11-05", phase: "Phase 4", type: "Movie", universe: "MCU-616", chronoOrder: 84, runtimeMins: 156, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 Mid (Starfox) + 1 End (Blade)", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9h4Q6k2B/26-eternals-2021-11-05" },
+      { id: 87, title: "Hawkeye Season 1", releaseDate: "2021-11-24", phase: "Phase 4", type: "Series", universe: "MCU-616", chronoOrder: 86, runtimeMins: 280, totalEpisodes: 6, watchedEpisodes: 0, postCredits: "Ep 6 Rogers Musical", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0j5R7m3C/73-hawkeye-season-1-2021-11-24" },
+      { id: 88, title: "Spider-Man: No Way Home", releaseDate: "2021-12-17", phase: "Phase 4", type: "Movie", universe: "MCU-616", chronoOrder: 85, runtimeMins: 148, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (Venom) + 1 End (DS2)", priority: "Essential", platform: "Starz / Sony VOD", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1k6S8n4D/27-spider-man-no-way-home-2021-12-17" },
+      { id: 89, title: "Moon Knight Season 1", releaseDate: "2022-03-30", phase: "Phase 4", type: "Series", universe: "MCU-616", chronoOrder: 87, runtimeMins: 290, totalEpisodes: 6, watchedEpisodes: 6, postCredits: "Ep 6 Mid-Credit (Jake)", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2m7T9p5E/74-moon-knight-season-1-2022-03-30" },
+      { id: 90, title: "Morbius", releaseDate: "2022-04-01", phase: "Phase 4", type: "Movie", universe: "Sony-Verse", chronoOrder: 88, runtimeMins: 104, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "2 Mid-Credit Scenes", priority: "Optional", platform: "Disney+ / Sony", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/3n8U0q6F/91-morbius-2022-04-01" },
+      { id: 91, title: "Doctor Strange in the Multiverse of Madness", releaseDate: "2022-05-06", phase: "Phase 4", type: "Movie", universe: "MCU-616", chronoOrder: 89, runtimeMins: 126, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (Clea) + 1 End", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4p9V1r7G/28-doctor-strange-in-the-multiverse-of-madness-2022-05-06" },
+      { id: 92, title: "Ms. Marvel Season 1", releaseDate: "2022-06-08", phase: "Phase 4", type: "Series", universe: "MCU-616", chronoOrder: 90, runtimeMins: 270, totalEpisodes: 6, watchedEpisodes: 0, postCredits: "Eps 1 & 6 Stingers", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/5q0W2s8H/75-ms-marvel-season-1-2022-06-08" },
+      { id: 93, title: "Thor: Love and Thunder", releaseDate: "2022-07-08", phase: "Phase 4", type: "Movie", universe: "MCU-616", chronoOrder: 91, runtimeMins: 118, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 Mid (Hercules) + 1 End", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6r1X3t9J/29-thor-love-and-thunder-2022-07-08" },
+      { id: 94, title: "I Am Groot Season 1", releaseDate: "2022-08-10", phase: "Phase 4", type: "Series", universe: "MCU-616", chronoOrder: 36.5, runtimeMins: 25, totalEpisodes: 5, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7s2Y4u0K/76-i-am-groot-season-1-2022-08-10" },
+      { id: 95, title: "She-Hulk: Attorney at Law Season 1", releaseDate: "2022-08-18", phase: "Phase 4", type: "Series", universe: "MCU-616", chronoOrder: 92, runtimeMins: 290, totalEpisodes: 9, watchedEpisodes: 0, postCredits: "Eps 1-4 & 9 Stingers", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8t3Z5v1L/77-she-hulk-attorney-at-law-season-1-2022-08-18" },
+      { id: 96, title: "Werewolf by Night", releaseDate: "2022-10-07", phase: "Phase 4", type: "Special", universe: "MCU-616", chronoOrder: 93, runtimeMins: 52, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "None", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9u4A6w2M/78-werewolf-by-night-2022-10-07" },
+      { id: 97, title: "Black Panther: Wakanda Forever", releaseDate: "2022-11-11", phase: "Phase 4", type: "Movie", universe: "MCU-616", chronoOrder: 94, runtimeMins: 161, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 Mid (Toussaint)", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0v5B7x3N/30-black-panther-wakanda-forever-2022-11-11" },
+      { id: 98, title: "The Guardians of the Galaxy Holiday Special", releaseDate: "2022-11-25", phase: "Phase 4", type: "Special", universe: "MCU-616", chronoOrder: 95, runtimeMins: 42, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 End", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1w6C8y4P/79-the-guardians-of-the-galaxy-holiday-special-2022-11-25" },
+
+      // --- PHASE 5 (3/16 watched) ---
+      { id: 99, title: "Ant-Man and the Wasp: Quantumania", releaseDate: "2023-02-17", phase: "Phase 5", type: "Movie", universe: "MCU-616", chronoOrder: 96, runtimeMins: 124, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 Mid + 1 End (Loki S2)", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2x7D9z5Q/31-ant-man-and-the-wasp-quantumania-2023-02-17" },
+      { id: 100, title: "Guardians of the Galaxy Vol. 3", releaseDate: "2023-05-05", phase: "Phase 5", type: "Movie", universe: "MCU-616", chronoOrder: 97, runtimeMins: 150, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End", priority: "Recommended", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/3y8E0a6R/32-guardians-of-the-galaxy-vol-3-2023-05-05" },
+      { id: 101, title: "Secret Invasion Season 1", releaseDate: "2023-06-21", phase: "Phase 5", type: "Series", universe: "MCU-616", chronoOrder: 98, runtimeMins: 265, totalEpisodes: 6, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4z9F1b7S/80-secret-invasion-season-1-2023-06-21" },
+      { id: 102, title: "Loki Season 2", releaseDate: "2023-10-05", phase: "Phase 5", type: "Series", universe: "MCU-616", chronoOrder: 99, runtimeMins: 310, totalEpisodes: 6, watchedEpisodes: 0, postCredits: "Ep 1 Mid-Credit", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/5a0G2c8T/116-loki-season-2-2023-10-05" },
+      { id: 103, title: "The Marvels", releaseDate: "2023-11-10", phase: "Phase 5", type: "Movie", universe: "MCU-616", chronoOrder: 100, runtimeMins: 105, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 Mid (X-Men / Binary)", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6b1H3d9U/33-the-marvels-2023-11-10" },
+      { id: 104, title: "Marvel's What If...? Season 2", releaseDate: "2023-12-22", phase: "Phase 5", type: "Series", universe: "Multiverse", chronoOrder: 101, runtimeMins: 285, totalEpisodes: 9, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7c2J4e0V/121-marvels-what-if-season-2-2023-12-22" },
+      { id: 105, title: "Echo Season 1", releaseDate: "2024-01-09", phase: "Phase 5", type: "Series", universe: "MCU-616", chronoOrder: 102, runtimeMins: 215, totalEpisodes: 5, watchedEpisodes: 0, postCredits: "Ep 5 Mid-Credit (Fisk)", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8d3K5f1W/122-echo-season-1-2024-01-09" },
+      { id: 106, title: "Madame Web", releaseDate: "2024-02-14", phase: "Phase 5", type: "Movie", universe: "Sony-Verse", chronoOrder: 103, runtimeMins: 116, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Netflix / Sony", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9e4L6g2X/92-madame-web-2024-02-14" },
+      { id: 107, title: "Deadpool & Wolverine", releaseDate: "2024-07-26", phase: "Phase 5", type: "Movie", universe: "Fox X-Men", chronoOrder: 104, runtimeMins: 128, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 End (Johnny Storm)", priority: "Essential", platform: "Disney+", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0f5M7h3Y/34-deadpool-wolverine-2024-07-26" },
+      { id: 108, title: "Agatha All Along Season 1", releaseDate: "2024-09-18", phase: "Phase 5", type: "Series", universe: "MCU-616", chronoOrder: 105, runtimeMins: 360, totalEpisodes: 9, watchedEpisodes: 0, postCredits: "None", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1g6N8j4Z/123-agatha-all-along-season-1-2024-09-18" },
+      { id: 109, title: "Venom: The Last Dance", releaseDate: "2024-10-25", phase: "Phase 5", type: "Movie", universe: "Sony-Verse", chronoOrder: 106, runtimeMins: 109, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid (Knull) + 1 End", priority: "Recommended", platform: "Netflix / Sony", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/2h7P9k5A/90-venom-the-last-dance-2024-10-25" },
+      { id: 110, title: "Captain America: Brave New World", releaseDate: "2025-02-14", phase: "Phase 5", type: "Movie", universe: "MCU-616", chronoOrder: 107, runtimeMins: 118, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 End (The Leader)", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/3j8Q0m6B/35-captain-america-brave-new-world-2025-02-14" },
+      { id: 111, title: "Daredevil: Born Again Season 1", releaseDate: "2025-03-04", phase: "Phase 5", type: "Series", universe: "MCU-616", chronoOrder: 108, runtimeMins: 450, totalEpisodes: 9, watchedEpisodes: 0, postCredits: "Finale Mid-Credit", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/4k9R1n7C/124-daredevil-born-again-season-1-2025-03-04" },
+      { id: 113, title: "Thunderbolts*", releaseDate: "2025-05-02", phase: "Phase 5", type: "Movie", universe: "MCU-616", chronoOrder: 109, runtimeMins: 126, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 Mid + 1 End (F4 Ship)", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/6n1T3q9E/36-thunderbolts-2025-05-02" },
+      { id: 112, title: "Ironheart Season 1", releaseDate: "2025-06-24", phase: "Phase 5", type: "Series", universe: "MCU-616", chronoOrder: 110, runtimeMins: 280, totalEpisodes: 6, watchedEpisodes: 0, postCredits: "Finale Stinger", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/5m0S2p8D/125-ironheart-season-1-2025-06-24" },
+      { id: 114, title: "Kraven the Hunter", releaseDate: "2025-12-05", phase: "Phase 5", type: "Movie", universe: "Sony-Verse", chronoOrder: 111, runtimeMins: 127, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Netflix / Sony", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/7p2U4r0F/94-kraven-the-hunter-2025-12-05" },
+
+      // --- PHASE 6 (1/13 watched) ---
+      { id: 115, title: "The Fantastic Four: First Steps", releaseDate: "2025-07-25", phase: "Phase 6", type: "Movie", universe: "MCU-616", chronoOrder: 112, runtimeMins: 130, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 Mid (Doctor Doom) + 1 End", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/8q3V5s1G/37-the-fantastic-four-first-steps-2025-07-23" },
+      { id: 124, title: "Eyes of Wakanda", releaseDate: "2025-08-01", phase: "Phase 6", type: "Series", universe: "MCU-616", chronoOrder: 113, runtimeMins: 120, totalEpisodes: 4, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/eFm34rBP/119-eyes-of-wakana" },
+      { id: 116, title: "Marvel Zombies", releaseDate: "2025-09-24", phase: "Phase 6", type: "Series", universe: "Multiverse", chronoOrder: 114, runtimeMins: 140, totalEpisodes: 4, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/9r4W6t2H/126-marvel-zombies-2025-09-24" },
+      { id: 117, title: "Wonder Man", releaseDate: "2026-01-27", phase: "Phase 6", type: "Series", universe: "MCU-616", chronoOrder: 115, runtimeMins: 320, totalEpisodes: 8, watchedEpisodes: 0, postCredits: "Finale Stinger", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/0s5X7u3J/127-wonder-man-2026-01-27" },
+      { id: 118, title: "Daredevil: Born Again Season 2", releaseDate: "2026-03-24", phase: "Phase 6", type: "Series", universe: "MCU-616", chronoOrder: 116, runtimeMins: 400, totalEpisodes: 8, watchedEpisodes: 0, postCredits: "Finale Stinger", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/RUmBytYK/117-daredevil-born-again-season-2-2026-03-24" },
+      { id: 119, title: "The Punisher: One Last Kill", releaseDate: "2026-05-12", phase: "Phase 6", type: "Special", universe: "MCU-616", chronoOrder: 117, runtimeMins: 55, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "1 End", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/SIOGGG1W/140-the-punisher-one-last-kill-2026-05-12" },
+      { id: 120, title: "Spider-Man: Brand New Day", releaseDate: "2026-07-31", phase: "Phase 6", type: "Movie", universe: "MCU-616", chronoOrder: 118, runtimeMins: 142, totalEpisodes: 1, watchedEpisodes: 1, postCredits: "1 Mid + 1 End (Doomsday)", priority: "Essential", platform: "Sony / VOD", watched: true, rating: 0, notes: "", trelloUrl: "https://trello.com/c/qB3kDXhG/38-spider-man-brand-new-day-2026-07-31" },
+      { id: 121, title: "Vision Quest", releaseDate: "2026-10-14", phase: "Phase 6", type: "Series", universe: "MCU-616", chronoOrder: 119, runtimeMins: 320, totalEpisodes: 8, watchedEpisodes: 0, postCredits: "Finale Stinger", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/c1xtpU1v/139-vision-quest-2026-10-14" },
+      { id: 122, title: "Avengers: Doomsday", releaseDate: "2026-12-18", phase: "Phase 6", type: "Movie", universe: "MCU-616", chronoOrder: 120, runtimeMins: 165, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "TBD (In Theaters Dec 18)", priority: "Essential", platform: "In Theaters Dec 18", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/v1VO7IJq/39-avengers-doomsday-2026-12-18" },
+      { id: 123, title: "Avengers: Secret Wars", releaseDate: "2027-12-17", phase: "Phase 6", type: "Movie", universe: "MCU-616", chronoOrder: 121, runtimeMins: 180, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "TBD", priority: "Essential", platform: "Upcoming Theatrical", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/OBVuACYD/40-avengers-secret-wars-2027-12-17" },
+      { id: 126, title: "Ghost Rider", releaseDate: "2028-07-28", phase: "Phase 6", type: "Movie", universe: "MCU-616", chronoOrder: 122, runtimeMins: 130, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "TBD", priority: "Recommended", platform: "Upcoming Theatrical", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/1U3wELIb/141-ghost-rider-2028-07-28" },
+      { id: 127, title: "Black Panther 3", releaseDate: "2028-12-15", phase: "Phase 6", type: "Movie", universe: "MCU-616", chronoOrder: 123, runtimeMins: 145, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "TBD", priority: "Essential", platform: "Upcoming Theatrical", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/DtJVXwcl/142-black-panther-3-2028-12-15" },
+      { id: 125, title: "Blade (MCU)", releaseDate: "TBA", phase: "Phase 6", type: "Movie", universe: "MCU-616", chronoOrder: 124, runtimeMins: 125, totalEpisodes: 1, watchedEpisodes: 0, postCredits: "TBD", priority: "Recommended", platform: "Upcoming Theatrical", watched: false, rating: 0, notes: "", trelloUrl: "https://trello.com/c/hL3aBAAJ/120-blade" }
+    ];
+
+    // =========================================================================
+    // 2. ONE-CLICK MARVEL EXTRAS PACK
+    // =========================================================================
+    const MARVEL_EXTRAS_PACK = [
+      { title: "Marvel One-Shots Collection (All 5 Shorts)", releaseDate: "2011-09-13", phase: "Phase 1", type: "Special", universe: "MCU-616", chronoOrder: 11.5, runtimeMins: 48, totalEpisodes: 5, watchedEpisodes: 0, postCredits: "Included in Shorts", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "The Consultant, A Funny Thing Happened on the Way to Thor's Hammer, Item 47, Agent Carter & All Hail the King.", trelloUrl: "" },
+      { title: "Legion Seasons 1–3", releaseDate: "2017-02-08", phase: "Phase 3", type: "Series", universe: "Fox X-Men", chronoOrder: 49.5, runtimeMins: 1350, totalEpisodes: 27, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Hulu / Disney+", watched: false, rating: 0, notes: "Noah Hawley's David Haller (Charles Xavier's son) series.", trelloUrl: "" },
+      { title: "The Gifted Seasons 1–2", releaseDate: "2017-10-02", phase: "Phase 3", type: "Series", universe: "Fox X-Men", chronoOrder: 54.5, runtimeMins: 1250, totalEpisodes: 29, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Hulu / Disney+", watched: false, rating: 0, notes: "Mutant underground survival series in an alternate X-Men timeline.", trelloUrl: "" },
+      { title: "Helstrom Season 1", releaseDate: "2020-10-16", phase: "Phase 3", type: "Series", universe: "Marvel TV", chronoOrder: 75.5, runtimeMins: 480, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "None", priority: "Optional", platform: "Hulu / Disney+", watched: false, rating: 0, notes: "Daimon & Ana Helstrom supernatural Marvel Television series.", trelloUrl: "" },
+      { title: "X-Men '97 Season 1", releaseDate: "2024-03-20", phase: "Phase 5", type: "Series", universe: "Multiverse", chronoOrder: 103.5, runtimeMins: 340, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "Ep 10 Mid-Credit (Apocalypse)", priority: "Essential", platform: "Disney+", watched: false, rating: 0, notes: "Revival of X-Men: The Animated Series.", trelloUrl: "" },
+      { title: "Your Friendly Neighborhood Spider-Man Season 1", releaseDate: "2025-01-29", phase: "Phase 5", type: "Series", universe: "Multiverse", chronoOrder: 106.5, runtimeMins: 300, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "None", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "Alternate timeline Peter Parker mentored by Norman Osborn.", trelloUrl: "" },
+      { title: "X-Men '97 Season 2", releaseDate: "2026-06-15", phase: "Phase 6", type: "Series", universe: "Multiverse", chronoOrder: 117.5, runtimeMins: 340, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "TBD", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "Continues the Apocalypse & time-displacement storyline.", trelloUrl: "" },
+      { title: "Your Friendly Neighborhood Spider-Man Season 2", releaseDate: "2026-09-10", phase: "Phase 6", type: "Series", universe: "Multiverse", chronoOrder: 118.5, runtimeMins: 300, totalEpisodes: 10, watchedEpisodes: 0, postCredits: "TBD", priority: "Optional", platform: "Disney+", watched: false, rating: 0, notes: "Second animated season of the alternate MCU Spider-Man.", trelloUrl: "" },
+      { title: "Daredevil: Born Again Season 3", releaseDate: "2027-03-15", phase: "Phase 6", type: "Series", universe: "MCU-616", chronoOrder: 120.5, runtimeMins: 400, totalEpisodes: 8, watchedEpisodes: 0, postCredits: "TBD", priority: "Recommended", platform: "Disney+", watched: false, rating: 0, notes: "Third season of Matt Murdock's MCU revival.", trelloUrl: "" }
+    ];
+
+    // =========================================================================
+    // 3. STATE & CONSTANTS
+    // =========================================================================
+    const STORAGE_KEY = 'mcu_multiverse_editorial_v3';
+    const REFERENCE_DATE_STR = '2026-12-01';
+    const PHASES = ['Pre-Phase', 'Phase 1', 'Phase 2', 'Phase 3', 'Phase 4', 'Phase 5', 'Phase 6'];
+
+    let mcuItems = [];
+    let state = {
+      viewMode: 'list',       // 'list' | 'timeline' | 'phases' | 'sagas'
+      statusFilter: 'All',    // 'All' | 'Unwatched' | 'InProgress' | 'Watched' | 'Upcoming'
+      phaseFilter: 'All',
+      universeFilter: 'All',
+      formatFilter: 'All',
+      priorityFilter: 'All',
+      sortOrder: 'release',   // 'release' | 'chrono' | 'board' | 'unwatched' | 'rating'
+      searchQuery: ''
+    };
+
+    let activeModalItemId = null;
+    let modalDraftState = { watched: false, rating: 0, watchedEpisodes: 0 };
+
+    // =========================================================================
+    // 4. INITIALIZATION & STORAGE
+    // =========================================================================
+    function initApp() {
+      // Check current editorial storage or migrate from previous v2 storage seamlessly
+      const savedV3 = localStorage.getItem(STORAGE_KEY);
+      const savedV2 = localStorage.getItem('mcu_multiverse_ultimate_v2');
+
+      if (savedV3) {
+        try {
+          mcuItems = JSON.parse(savedV3);
+        } catch (e) {
+          mcuItems = structuredClone(INITIAL_MCU_DATA);
+        }
+      } else if (savedV2) {
+        try {
+          mcuItems = JSON.parse(savedV2);
+          saveToStorage();
+        } catch (e) {
+          mcuItems = structuredClone(INITIAL_MCU_DATA);
+          saveToStorage();
+        }
+      } else {
+        mcuItems = structuredClone(INITIAL_MCU_DATA);
+        saveToStorage();
+      }
+
+      // Keyboard shortcuts: '/' focuses search, 'Escape' closes modals
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          document.getElementById('searchInput').focus();
+        } else if (e.key === 'Escape') {
+          closeDetailModal();
+          closeAddModal();
+          closeResetModal();
+        }
+      });
+
+      renderAll();
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(mcuItems));
+    }
+
+    // =========================================================================
+    // 5. FORMATTING & DOMAIN HELPERS
+    // =========================================================================
+    function isUpcoming(dateStr) {
+      if (!dateStr || dateStr.toUpperCase() === 'TBA') return true;
+      return dateStr.replace(/\//g, '-') > REFERENCE_DATE_STR;
+    }
+
+    function isInProgress(item) {
+      return !item.watched && item.totalEpisodes > 1 && item.watchedEpisodes > 0 && item.watchedEpisodes < item.totalEpisodes;
+    }
+
+    function getSortTimestamp(dateStr) {
+      if (!dateStr || dateStr.toUpperCase() === 'TBA') return 9999999999999;
+      const parts = dateStr.replace(/\//g, '-').split('-');
+      if (parts.length === 3) {
+        return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).getTime();
+      }
+      return 9999999999999;
+    }
+
+    function getYear(dateStr) {
+      if (!dateStr || dateStr.toUpperCase() === 'TBA') return 'TBA';
+      return dateStr.slice(0, 4);
+    }
+
+    function formatRuntime(mins) {
+      if (!mins) return '—';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `${m}m`;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    function getLoggedMinutes(item) {
+      if (item.watched) return item.runtimeMins || 0;
+      if (item.totalEpisodes > 1 && item.watchedEpisodes > 0) {
+        return Math.round(((item.runtimeMins || 0) / item.totalEpisodes) * item.watchedEpisodes);
+      }
+      return 0;
+    }
+
+    // =========================================================================
+    // 6. TELEMETRY & UP NEXT STRIP RENDERING
+    // =========================================================================
+    function renderTelemetry() {
+      const total = mcuItems.length;
+      const watched = mcuItems.filter(i => i.watched).length;
+      const pct = total > 0 ? ((watched / total) * 100).toFixed(1) : '0.0';
+
+      const totalEps = mcuItems.reduce((sum, i) => sum + (i.totalEpisodes || 1), 0);
+      const watchedEps = mcuItems.reduce((sum, i) => sum + (i.watched ? (i.totalEpisodes || 1) : (i.watchedEpisodes || 0)), 0);
+
+      document.getElementById('metricTitlesFraction').textContent = `${watched} / ${total}`;
+      document.getElementById('metricTitlesPercent').textContent = `${pct}%`;
+      document.getElementById('metricEpisodesFraction').textContent = `${watchedEps.toLocaleString()} / ${totalEps.toLocaleString()}`;
+      document.getElementById('globalProgressLine').style.width = `${pct}%`;
+
+      // Watch time
+      const totalLoggedMins = mcuItems.reduce((sum, i) => sum + getLoggedMinutes(i), 0);
+      const filtered = getFilteredItems();
+      const filteredRemainingMins = filtered.reduce((sum, i) => {
+        return sum + Math.max(0, (i.runtimeMins || 0) - getLoggedMinutes(i));
+      }, 0);
+
+      document.getElementById('metricHoursWatched').textContent = `${Math.round(totalLoggedMins / 60).toLocaleString()}h watched`;
+      document.getElementById('metricHoursLeft').textContent = `${Math.round(filteredRemainingMins / 60).toLocaleString()}h left`;
+      document.getElementById('metricTimeSub').textContent = `Showing ${filtered.length} of ${total} titles in current view`;
+
+      // Road to Doomsday (Dec 1 -> Dec 18 = 17 days)
+      const essentialUnwatched = mcuItems.filter(i => i.priority === 'Essential' && !i.watched && !isUpcoming(i.releaseDate));
+      const doomsdayItem = mcuItems.find(i => i.title.includes('Avengers: Doomsday'));
+      const paceEl = document.getElementById('metricDoomsdayPace');
+      const paceSubEl = document.getElementById('metricDoomsdaySub');
+
+      if (doomsdayItem && doomsdayItem.watched) {
+        paceEl.textContent = 'Completed';
+        paceSubEl.textContent = 'Avengers: Doomsday marked watched';
+      } else if (essentialUnwatched.length === 0) {
+        paceEl.textContent = 'All caught up';
+        paceSubEl.textContent = '0 released essential titles remaining';
+      } else {
+        const essMins = essentialUnwatched.reduce((sum, i) => sum + Math.max(0, (i.runtimeMins || 0) - getLoggedMinutes(i)), 0);
+        const hrsPerDay = (essMins / 60 / 17).toFixed(1);
+        paceEl.textContent = `${essentialUnwatched.length} essential left (${Math.round(essMins / 60)}h)`;
+        paceSubEl.textContent = `Target pace: ${hrsPerDay}h / day until premiere`;
+      }
+
+      // Highlight Road to Doomsday toggle button cleanly
+      const doomsdayBtn = document.getElementById('doomsdayQuickToggle');
+      const isDoomsdayActive = state.priorityFilter === 'Essential' && state.statusFilter === 'Unwatched';
+      doomsdayBtn.className = isDoomsdayActive
+        ? 'text-[11px] px-2.5 py-1 border border-marvelCrimson bg-marvelCrimson text-white font-medium transition whitespace-nowrap'
+        : 'text-[11px] px-2.5 py-1 border border-borderSubtle text-textSecondary hover:text-textPrimary hover:border-textSecondary transition whitespace-nowrap';
+
+      document.getElementById('footerCountSummary').textContent = `${total} items stored locally · Reference Date Dec 1, 2026`;
+
+      renderUpNextStrip();
+    }
+
+    function renderUpNextStrip() {
+      const inProgress = mcuItems.filter(i => isInProgress(i));
+      const unwatchedReleased = mcuItems
+        .filter(i => !i.watched && !isInProgress(i) && !isUpcoming(i.releaseDate))
+        .sort((a, b) => {
+          if (state.sortOrder === 'chrono') return (a.chronoOrder || 999) - (b.chronoOrder || 999);
+          return getSortTimestamp(a.releaseDate) - getSortTimestamp(b.releaseDate);
+        });
+
+      const queue = [...inProgress, ...unwatchedReleased].slice(0, 3);
+      document.getElementById('upNextOrderHint').textContent = state.sortOrder === 'chrono' ? '(Chronological)' : '(Release Order)';
+
+      const container = document.getElementById('upNextStripItems');
+      if (queue.length === 0) {
+        container.innerHTML = `<div class="text-xs text-textSecondary">All released titles in your archive are completed.</div>`;
+        return;
+      }
+
+      container.innerHTML = queue.map(item => {
+        const inProg = isInProgress(item);
+        const metaText = inProg
+          ? `${item.watchedEpisodes}/${item.totalEpisodes} eps`
+          : `${getYear(item.releaseDate)} · ${item.phase}`;
+
+        return `
+          <div class="flex items-center justify-between gap-3 py-1 px-2 hover:bg-surfaceHover transition group">
+            <div class="min-w-0 flex-1 cursor-pointer" onclick="openDetailModal(${item.id})">
+              <div class="text-xs font-medium text-textPrimary truncate group-hover:underline">
+                ${escapeHtml(item.title)}
+              </div>
+              <div class="text-[11px] text-textSecondary font-mono tabular-nums">
+                ${metaText}
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              ${item.totalEpisodes > 1 ? `
+                <button onclick="adjustEpisodes(${item.id}, 1, event)" class="text-[11px] font-mono text-textSecondary hover:text-textPrimary px-1.5 py-0.5 border border-borderSubtle transition" title="Increment Episode">
+                  +1 Ep
+                </button>
+              ` : ''}
+              <button onclick="toggleWatched(${item.id}, event)" class="text-[11px] text-textSecondary hover:text-marvelCrimson font-medium transition" title="Mark Watched">
+                Done
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. FILTERING & SORTING ENGINE
+    // =========================================================================
+    function getFilteredItems() {
+      let list = [...mcuItems];
+
+      if (state.statusFilter === 'Watched') {
+        list = list.filter(i => i.watched);
+      } else if (state.statusFilter === 'InProgress') {
+        list = list.filter(i => isInProgress(i));
+      } else if (state.statusFilter === 'Unwatched') {
+        list = list.filter(i => !i.watched);
+      } else if (state.statusFilter === 'Upcoming') {
+        list = list.filter(i => isUpcoming(i.releaseDate));
+      }
+
+      if (state.phaseFilter !== 'All') {
+        list = list.filter(i => i.phase === state.phaseFilter);
+      }
+      if (state.universeFilter !== 'All') {
+        list = list.filter(i => i.universe === state.universeFilter);
+      }
+      if (state.formatFilter !== 'All') {
+        list = list.filter(i => i.type === state.formatFilter);
+      }
+      if (state.priorityFilter !== 'All') {
+        list = list.filter(i => i.priority === state.priorityFilter);
+      }
+
+      if (state.searchQuery.trim() !== '') {
+        const q = state.searchQuery.toLowerCase().trim();
+        list = list.filter(i =>
+          i.title.toLowerCase().includes(q) ||
+          i.phase.toLowerCase().includes(q) ||
+          (i.universe && i.universe.toLowerCase().includes(q)) ||
+          i.releaseDate.toLowerCase().includes(q) ||
+          i.type.toLowerCase().includes(q) ||
+          (i.notes && i.notes.toLowerCase().includes(q))
+        );
+      }
+
+      if (state.sortOrder === 'release') {
+        list.sort((a, b) => getSortTimestamp(a.releaseDate) - getSortTimestamp(b.releaseDate));
+      } else if (state.sortOrder === 'chrono') {
+        list.sort((a, b) => (a.chronoOrder || 999) - (b.chronoOrder || 999));
+      } else if (state.sortOrder === 'unwatched') {
+        list.sort((a, b) => {
+          const sA = isInProgress(a) ? 0 : (a.watched ? 2 : 1);
+          const sB = isInProgress(b) ? 0 : (b.watched ? 2 : 1);
+          if (sA !== sB) return sA - sB;
+          return getSortTimestamp(a.releaseDate) - getSortTimestamp(b.releaseDate);
+        });
+      } else if (state.sortOrder === 'rating') {
+        list.sort((a, b) => (b.rating - a.rating) || (a.id - b.id));
+      } else {
+        list.sort((a, b) => a.id - b.id);
+      }
+
+      return list;
+    }
+
+    // =========================================================================
+    // 8. EDITORIAL ROW & SECTION RENDERERS (ZERO BOXES, HIGH CONTRAST)
+    // =========================================================================
+    function renderEditorialRow(item, options = { showPhase: true }) {
+      const upcoming = isUpcoming(item.releaseDate);
+      const isSeries = item.totalEpisodes > 1;
+      const inProg = isInProgress(item);
+
+      // Contrast differentiation: unwatched titles are crisp #F4F4F5, watched titles recede to 55% opacity
+      const titleToneClass = item.watched ? 'text-textPrimary/55' : 'text-textPrimary';
+
+      // Build clean monochrome typographic metadata string
+      const metaParts = [
+        getYear(item.releaseDate),
+        options.showPhase ? item.phase : null,
+        item.universe,
+        item.type !== 'Movie' ? item.type : null,
+        formatRuntime(item.runtimeMins),
+        item.priority === 'Essential' ? 'Essential' : null,
+        upcoming ? 'Upcoming' : null
+      ].filter(Boolean);
+
+      return `
+        <div class="hairline-row py-3.5 px-2 hover:bg-surfaceHover/70 transition flex items-center justify-between gap-4 group">
+          
+          <!-- Left: Crisp Checkbox + Title & Monochrome Metadata -->
+          <div class="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+            <button 
+              onclick="toggleWatched(${item.id}, event)" 
+              aria-label="Toggle watched for ${escapeHtml(item.title)}"
+              class="watch-check mt-0.5 sm:mt-0 w-[18px] h-[18px] flex-shrink-0 flex items-center justify-center border ${
+                item.watched 
+                  ? 'bg-marvelCrimson border-marvelCrimson text-white' 
+                  : (inProg ? 'border-textPrimary bg-transparent text-textPrimary' : 'border-zinc-700 hover:border-textSecondary bg-transparent text-transparent')
+              }">
+              ${item.watched 
+                ? `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` 
+                : (inProg ? `<span class="w-1.5 h-1.5 bg-marvelCrimson block"></span>` : '')
+              }
+            </button>
+
+            <div class="min-w-0 flex-1 cursor-pointer" onclick="openDetailModal(${item.id})">
+              <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                <span class="text-sm font-medium leading-snug ${titleToneClass} group-hover:text-white transition">
+                  ${state.sortOrder === 'chrono' ? `<span class="font-mono text-xs text-textTertiary mr-1.5">#${item.chronoOrder}</span>` : ''}${escapeHtml(item.title)}
+                </span>
+                ${item.notes ? `<span class="text-[10px] uppercase tracking-wider text-textTertiary font-mono">[Note]</span>` : ''}
+              </div>
+              <div class="text-xs text-textSecondary mt-0.5 tabular-nums truncate">
+                ${metaParts.join(' &middot; ')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Episode Stepper, Rating & Details Trigger -->
+          <div class="flex items-center gap-4 flex-shrink-0">
+            
+            <!-- Monochrome Episode Stepper (Series Only) -->
+            ${isSeries ? `
+              <div class="flex items-center gap-1.5 font-mono text-xs tabular-nums">
+                <button onclick="adjustEpisodes(${item.id}, -1, event)" class="w-6 h-6 border border-borderSubtle hover:border-textSecondary text-textSecondary hover:text-textPrimary flex items-center justify-center transition" title="Decrease episode">-</button>
+                <span class="min-w-[3.2rem] text-center ${inProg ? 'text-textPrimary font-semibold' : 'text-textSecondary'}">
+                  ${item.watched ? item.totalEpisodes : item.watchedEpisodes}/${item.totalEpisodes}
+                </span>
+                <button onclick="adjustEpisodes(${item.id}, 1, event)" class="w-6 h-6 border border-borderSubtle hover:border-textSecondary text-textSecondary hover:text-textPrimary flex items-center justify-center transition" title="Increase episode">+</button>
+              </div>
+            ` : ''}
+
+            <!-- Monochrome Star Rating if Rated -->
+            ${item.rating > 0 ? `
+              <span class="text-xs font-mono text-textSecondary tabular-nums hidden sm:inline">
+                &#9733; ${item.rating}
+              </span>
+            ` : ''}
+
+            <!-- Minimal Details Hover Trigger -->
+            <button onclick="openDetailModal(${item.id})" class="text-xs text-textTertiary group-hover:text-textPrimary hover:underline underline-offset-4 transition">
+              Details
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderTelemetry();
+
+      const filtered = getFilteredItems();
+      const viewport = document.getElementById('watchlistViewport');
+
+      const hasActiveFilters =
+        state.statusFilter !== 'All' ||
+        state.phaseFilter !== 'All' ||
+        state.universeFilter !== 'All' ||
+        state.formatFilter !== 'All' ||
+        state.priorityFilter !== 'All' ||
+        state.searchQuery.trim() !== '';
+
+      document.getElementById('clearFiltersLink').classList.toggle('hidden', !hasActiveFilters);
+
+      if (filtered.length === 0) {
+        viewport.innerHTML = `
+          <div class="py-20 text-center space-y-3">
+            <div class="text-sm font-medium text-textPrimary">No matching entries in archive</div>
+            <p class="text-xs text-textSecondary">Adjust your search query or reset active filters.</p>
+            <button onclick="resetFilters()" class="mt-2 text-xs text-marvelCrimson hover:underline font-medium">
+              Reset all filters
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.viewMode === 'list') {
+        renderListView(viewport, filtered);
+      } else if (state.viewMode === 'timeline') {
+        renderTimelineView(viewport, filtered);
+      } else if (state.viewMode === 'phases') {
+        renderPhasesView(viewport, filtered);
+      } else {
+        renderSagasView(viewport, filtered);
+      }
+    }
+
+    // VIEW 1: CLEAN EDITORIAL LIST (DEFAULT)
+    function renderListView(container, items) {
+      container.innerHTML = `
+        <div class="divide-y-0">
+          ${items.map(item => renderEditorialRow(item, { showPhase: true })).join('')}
+        </div>
+      `;
+    }
+
+    // VIEW 2: CHRONOLOGICAL / YEAR-BY-YEAR TIMELINE
+    function renderTimelineView(container, items) {
+      // Group by release year (or TBA)
+      const groups = new Map();
+      items.forEach(item => {
+        const yr = getYear(item.releaseDate);
+        if (!groups.has(yr)) groups.set(yr, []);
+        groups.get(yr).push(item);
+      });
+
+      let html = '<div class="space-y-8 pt-4">';
+      groups.forEach((groupItems, year) => {
+        const watchedCount = groupItems.filter(i => i.watched).length;
+        html += `
+          <section>
+            <div class="sticky top-[106px] z-20 bg-obsidian/95 backdrop-blur-xs py-2.5 hairline-b flex items-baseline justify-between">
+              <div class="flex items-baseline gap-3">
+                <h2 class="text-base font-mono font-semibold tracking-wider text-textPrimary">${year}</h2>
+                <span class="text-xs text-textTertiary">${groupItems.length} ${groupItems.length === 1 ? 'title' : 'titles'}</span>
+              </div>
+              <span class="text-xs font-mono text-textSecondary tabular-nums">${watchedCount} / ${groupItems.length}</span>
+            </div>
+            <div>
+              ${groupItems.map(item => renderEditorialRow(item, { showPhase: true })).join('')}
+            </div>
+          </section>
+        `;
+      });
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    // VIEW 3: PHASES EDITORIAL SECTIONS
+    function renderPhasesView(container, items) {
+      const phasesToRender = state.phaseFilter === 'All' ? PHASES : [state.phaseFilter];
+
+      container.innerHTML = `
+        <div class="space-y-10 pt-4">
+          ${phasesToRender.map(phase => {
+            const phaseItems = items.filter(i => i.phase === phase);
+            if (phaseItems.length === 0) return '';
+
+            const allPhaseItems = mcuItems.filter(i => i.phase === phase);
+            const watchedCount = allPhaseItems.filter(i => i.watched).length;
+            const totalCount = allPhaseItems.length;
+            const pct = totalCount > 0 ? Math.round((watchedCount / totalCount) * 100) : 0;
+
+            return `
+              <section>
+                <div class="sticky top-[106px] z-20 bg-obsidian/95 backdrop-blur-xs pt-2.5 pb-2 hairline-b">
+                  <div class="flex items-baseline justify-between">
+                    <div class="flex items-baseline gap-3">
+                      <h2 class="text-sm font-semibold uppercase tracking-[0.12em] text-textPrimary">${phase}</h2>
+                      <span class="text-xs font-mono text-textTertiary tabular-nums">${pct}%</span>
+                    </div>
+                    <span class="text-xs font-mono text-textSecondary tabular-nums">${watchedCount} / ${totalCount}</span>
+                  </div>
+                  <div class="w-full h-[1px] bg-white/[0.06] mt-2">
+                    <div class="h-full bg-marvelCrimson" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+                <div>
+                  ${phaseItems.map(item => renderEditorialRow(item, { showPhase: false })).join('')}
+                </div>
+              </section>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // VIEW 4: SAGAS EDITORIAL SECTIONS
+    function renderSagasView(container, items) {
+      const sagas = [
+        {
+          title: "PRE-INFINITY LEGACY",
+          subtitle: "Pre-Phase · 1998–2007 Foundations",
+          phases: ["Pre-Phase"]
+        },
+        {
+          title: "THE INFINITY SAGA",
+          subtitle: "Phases 1 – 3 · Avengers, Defenders & Endgame",
+          phases: ["Phase 1", "Phase 2", "Phase 3"]
+        },
+        {
+          title: "THE MULTIVERSE SAGA",
+          subtitle: "Phases 4 – 6 · Incursions, Fantastic Four & Secret Wars",
+          phases: ["Phase 4", "Phase 5", "Phase 6"]
+        }
+      ];
+
+      container.innerHTML = `
+        <div class="space-y-12 pt-4">
+          ${sagas.map(saga => {
+            const sagaItems = items.filter(i => saga.phases.includes(i.phase));
+            if (sagaItems.length === 0) return '';
+
+            const allSagaItems = mcuItems.filter(i => saga.phases.includes(i.phase));
+            const watchedCount = allSagaItems.filter(i => i.watched).length;
+            const totalCount = allSagaItems.length;
+            const pct = totalCount > 0 ? Math.round((watchedCount / totalCount) * 100) : 0;
+
+            return `
+              <section>
+                <div class="sticky top-[106px] z-20 bg-obsidian/95 backdrop-blur-xs pt-3 pb-2.5 hairline-b">
+                  <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                    <div class="flex flex-wrap items-baseline gap-3">
+                      <h2 class="text-sm font-semibold uppercase tracking-[0.14em] text-textPrimary">${saga.title}</h2>
+                      <span class="text-xs text-textSecondary">${saga.subtitle}</span>
+                    </div>
+                    <div class="text-xs font-mono text-textSecondary tabular-nums">
+                      ${watchedCount} / ${totalCount} &middot; ${pct}%
+                    </div>
+                  </div>
+                  <div class="w-full h-[2px] bg-white/[0.06] mt-2">
+                    <div class="h-full bg-marvelCrimson" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+                <div>
+                  ${sagaItems.map(item => renderEditorialRow(item, { showPhase: true })).join('')}
+                </div>
+              </section>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. INTERACTIONS: WATCH TOGGLE & EPISODE STEPPERS
+    // =========================================================================
+    function toggleWatched(id, event) {
+      if (event) event.stopPropagation();
+      const item = mcuItems.find(i => i.id === id);
+      if (!item) return;
+
+      item.watched = !item.watched;
+      item.watchedEpisodes = item.watched ? (item.totalEpisodes || 1) : 0;
+
+      saveToStorage();
+      renderAll();
+      showToast(item.watched ? `Completed: ${item.title}` : `Unmarked: ${item.title}`);
+    }
+
+    function adjustEpisodes(id, delta, event) {
+      if (event) event.stopPropagation();
+      const item = mcuItems.find(i => i.id === id);
+      if (!item || item.totalEpisodes <= 1) return;
+
+      const current = item.watched ? item.totalEpisodes : (item.watchedEpisodes || 0);
+      const next = Math.max(0, Math.min(item.totalEpisodes, current + delta));
+
+      item.watchedEpisodes = next;
+      item.watched = (next === item.totalEpisodes);
+
+      saveToStorage();
+      renderAll();
+      showToast(`${item.title}: ${next} / ${item.totalEpisodes} episodes`);
+    }
+
+    function importMarvelExtrasPack() {
+      let addedCount = 0;
+      let maxId = mcuItems.reduce((max, item) => Math.max(max, item.id), 0);
+
+      MARVEL_EXTRAS_PACK.forEach(extra => {
+        const exists = mcuItems.some(i => i.title.toLowerCase() === extra.title.toLowerCase());
+        if (!exists) {
+          maxId += 1;
+          mcuItems.push({ ...extra, id: maxId });
+          addedCount += 1;
+        }
+      });
+
+      if (addedCount === 0) {
+        showToast('Extras pack already imported');
+        return;
+      }
+
+      saveToStorage();
+      renderAll();
+      showToast(`Imported ${addedCount} additional Marvel titles`);
+    }
+
+    // =========================================================================
+    // 10. FILTER & VIEW SWITCHER CONTROLS
+    // =========================================================================
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        const active = btn.dataset.view === mode;
+        btn.classList.toggle('border-marvelCrimson', active);
+        btn.classList.toggle('text-textPrimary', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-textSecondary', !active);
+      });
+      renderAll();
+    }
+
+    function setStatusFilter(status) {
+      state.statusFilter = status;
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        const active = btn.dataset.status === status;
+        btn.classList.toggle('text-textPrimary', active);
+        btn.classList.toggle('text-textSecondary', !active);
+        const dot = btn.querySelector('.status-dot');
+        if (dot) {
+          dot.classList.toggle('bg-marvelCrimson', active);
+          dot.classList.toggle('bg-transparent', !active);
+        }
+      });
+      renderAll();
+    }
+
+    function setPhaseFilter(val) {
+      state.phaseFilter = val;
+      renderAll();
+    }
+
+    function setUniverseFilter(val) {
+      state.universeFilter = val;
+      renderAll();
+    }
+
+    function setFormatFilter(val) {
+      state.formatFilter = val;
+      renderAll();
+    }
+
+    function setPriorityFilter(val) {
+      state.priorityFilter = val;
+      renderAll();
+    }
+
+    function setSortOrder(val) {
+      state.sortOrder = val;
+      renderAll();
+    }
+
+    function toggleRoadToDoomsday() {
+      const isAlreadyActive = state.priorityFilter === 'Essential' && state.statusFilter === 'Unwatched';
+      if (isAlreadyActive) {
+        state.priorityFilter = 'All';
+        document.getElementById('priorityFilter').value = 'All';
+        setStatusFilter('All');
+      } else {
+        state.priorityFilter = 'Essential';
+        document.getElementById('priorityFilter').value = 'Essential';
+        setStatusFilter('Unwatched');
+        showToast('Filtered: Unwatched Essential Road to Doomsday');
+      }
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val;
+      const hasQuery = val.trim() !== '';
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !hasQuery);
+      document.getElementById('searchShortcutBadge').classList.toggle('hidden', hasQuery);
+      renderAll();
+    }
+
+    function clearSearch() {
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      document.getElementById('searchShortcutBadge').classList.remove('hidden');
+      renderAll();
+    }
+
+    function resetFilters() {
+      state.statusFilter = 'All';
+      state.phaseFilter = 'All';
+      state.universeFilter = 'All';
+      state.formatFilter = 'All';
+      state.priorityFilter = 'All';
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      document.getElementById('searchShortcutBadge').classList.remove('hidden');
+      document.getElementById('phaseFilter').value = 'All';
+      document.getElementById('universeFilter').value = 'All';
+      document.getElementById('formatFilter').value = 'All';
+      document.getElementById('priorityFilter').value = 'All';
+      setStatusFilter('All');
+    }
+
+    // =========================================================================
+    // 11. DETAIL MODAL LOGIC
+    // =========================================================================
+    function openDetailModal(id) {
+      const item = mcuItems.find(i => i.id === id);
+      if (!item) return;
+
+      activeModalItemId = id;
+      modalDraftState = {
+        watched: item.watched,
+        rating: item.rating || 0,
+        watchedEpisodes: item.watched ? (item.totalEpisodes || 1) : (item.watchedEpisodes || 0)
+      };
+
+      document.getElementById('modalTopMeta').textContent = `${item.phase.toUpperCase()} · ${(item.universe || 'MCU-616').toUpperCase()} · ${item.type.toUpperCase()}`;
+      document.getElementById('modalTitle').textContent = item.title;
+      document.getElementById('modalSubMeta').textContent = `${item.releaseDate} · Chronological #${item.chronoOrder} · ${formatRuntime(item.runtimeMins)}`;
+      document.getElementById('modalPostCreditsText').textContent = item.postCredits || 'None';
+      document.getElementById('modalPlatformText').textContent = item.platform || 'Disney+';
+      document.getElementById('modalUniverseSelect').value = item.universe || 'MCU-616';
+      document.getElementById('modalPrioritySelect').value = item.priority || 'Recommended';
+      document.getElementById('modalNotesInput').value = item.notes || '';
+
+      const stepperBox = document.getElementById('modalEpisodeStepperBox');
+      if (item.totalEpisodes > 1) {
+        stepperBox.classList.remove('hidden');
+        updateModalEpisodeUI(item.totalEpisodes);
+      } else {
+        stepperBox.classList.add('hidden');
+      }
+
+      const trelloLink = document.getElementById('modalTrelloLink');
+      if (item.trelloUrl) {
+        trelloLink.href = item.trelloUrl;
+        trelloLink.classList.remove('hidden');
+      } else {
+        trelloLink.classList.add('hidden');
+      }
+
+      document.getElementById('modalDeleteBtn').classList.toggle('hidden', item.id <= 127);
+
+      renderModalWatchButton();
+      renderModalStars();
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeModalItemId = null;
+    }
+
+    function toggleModalWatched() {
+      const item = mcuItems.find(i => i.id === activeModalItemId);
+      if (!item) return;
+      modalDraftState.watched = !modalDraftState.watched;
+      modalDraftState.watchedEpisodes = modalDraftState.watched ? (item.totalEpisodes || 1) : 0;
+      if (item.totalEpisodes > 1) updateModalEpisodeUI(item.totalEpisodes);
+      renderModalWatchButton();
+    }
+
+    function adjustModalEpisodes(delta) {
+      const item = mcuItems.find(i => i.id === activeModalItemId);
+      if (!item || item.totalEpisodes <= 1) return;
+      const next = Math.max(0, Math.min(item.totalEpisodes, modalDraftState.watchedEpisodes + delta));
+      modalDraftState.watchedEpisodes = next;
+      modalDraftState.watched = (next === item.totalEpisodes);
+      updateModalEpisodeUI(item.totalEpisodes);
+      renderModalWatchButton();
+    }
+
+    function updateModalEpisodeUI(total) {
+      const ep = modalDraftState.watchedEpisodes;
+      const pct = Math.round((ep / total) * 100);
+      document.getElementById('modalEpCountLabel').textContent = `${ep} / ${total}`;
+      document.getElementById('modalEpProgressBar').style.width = `${pct}%`;
+    }
+
+    function renderModalWatchButton() {
+      const btn = document.getElementById('modalWatchToggle');
+      if (modalDraftState.watched) {
+        btn.className = 'px-4 py-1.5 text-xs font-medium bg-marvelCrimson text-white transition';
+        btn.textContent = 'Watched ✓';
+      } else {
+        btn.className = 'px-4 py-1.5 text-xs font-medium border border-borderSubtle text-textSecondary hover:text-textPrimary transition';
+        btn.textContent = 'Mark Watched';
+      }
+    }
+
+    function setModalRating(stars) {
+      modalDraftState.rating = modalDraftState.rating === stars ? 0 : stars;
+      renderModalStars();
+    }
+
+    function renderModalStars() {
+      const container = document.getElementById('modalStarContainer');
+      let html = '<div class="flex items-center gap-1">';
+      for (let i = 1; i <= 5; i++) {
+        const active = i <= modalDraftState.rating;
+        html += `
+          <button type="button" onclick="setModalRating(${i})" class="text-sm transition ${active ? 'text-marvelCrimson' : 'text-textTertiary hover:text-textSecondary'}">
+            &#9733;
+          </button>
+        `;
+      }
+      html += `</div><span class="text-xs font-mono text-textSecondary tabular-nums">${modalDraftState.rating}/5</span>`;
+      container.innerHTML = html;
+    }
+
+    function saveDetailModal() {
+      if (activeModalItemId === null) return;
+      const item = mcuItems.find(i => i.id === activeModalItemId);
+      if (!item) return;
+
+      item.watched = modalDraftState.watched;
+      item.watchedEpisodes = modalDraftState.watchedEpisodes;
+      item.rating = modalDraftState.rating;
+      item.universe = document.getElementById('modalUniverseSelect').value;
+      item.priority = document.getElementById('modalPrioritySelect').value;
+      item.notes = document.getElementById('modalNotesInput').value.trim();
+
+      saveToStorage();
+      closeDetailModal();
+      renderAll();
+      showToast(`Saved: ${item.title}`);
+    }
+
+    function deleteCurrentModalItem() {
+      if (activeModalItemId === null) return;
+      mcuItems = mcuItems.filter(i => i.id !== activeModalItemId);
+      saveToStorage();
+      closeDetailModal();
+      renderAll();
+      showToast('Deleted entry');
+    }
+
+    // =========================================================================
+    // 12. ADD MODAL & EXPORT / IMPORT / RESET
+    // =========================================================================
+    function openAddModal() {
+      document.getElementById('addTitleInput').value = '';
+      document.getElementById('addDateInput').value = 'TBA';
+      document.getElementById('addWatchedInput').checked = false;
+      toggleAddEpisodesField('Movie');
+      const modal = document.getElementById('addModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('addTitleInput').focus();
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('addModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleAddEpisodesField(typeVal) {
+      const isSeries = typeVal === 'Series';
+      document.getElementById('addEpisodesWrapper').classList.toggle('hidden', !isSeries);
+      document.getElementById('addRuntimeInput').value = isSeries ? 360 : 130;
+    }
+
+    function handleAddTitle(e) {
+      e.preventDefault();
+      const title = document.getElementById('addTitleInput').value.trim();
+      if (!title) return;
+
+      const phase = document.getElementById('addPhaseInput').value;
+      const type = document.getElementById('addTypeInput').value;
+      const universe = document.getElementById('addUniverseInput').value;
+      const priority = document.getElementById('addPriorityInput').value;
+      const releaseDate = document.getElementById('addDateInput').value.trim() || 'TBA';
+      const totalEpisodes = type === 'Series' ? Math.max(1, Number(document.getElementById('addEpisodesInput').value) || 8) : 1;
+      const runtimeMins = Math.max(5, Number(document.getElementById('addRuntimeInput').value) || 120);
+      const watched = document.getElementById('addWatchedInput').checked;
+
+      const maxId = mcuItems.reduce((max, item) => Math.max(max, item.id), 0);
+      const maxChrono = mcuItems.reduce((max, item) => Math.max(max, item.chronoOrder || 0), 0);
+
+      mcuItems.push({
+        id: maxId + 1,
+        title,
+        releaseDate,
+        phase,
+        type,
+        universe,
+        chronoOrder: maxChrono + 1,
+        runtimeMins,
+        totalEpisodes,
+        watchedEpisodes: watched ? totalEpisodes : 0,
+        postCredits: 'TBD',
+        priority,
+        platform: 'Disney+',
+        watched,
+        rating: 0,
+        notes: '',
+        trelloUrl: ''
+      });
+
+      saveToStorage();
+      closeAddModal();
+      renderAll();
+      showToast(`Added: ${title}`);
+    }
+
+    function toggleDataMenu() {
+      document.getElementById('dataMenu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const container = document.getElementById('dataMenuContainer');
+      if (container && !container.contains(e.target)) {
+        document.getElementById('dataMenu').classList.add('hidden');
+      }
+    });
+
+    function exportData(format) {
+      let content = '';
+      let mimeType = '';
+      let filename = '';
+
+      if (format === 'json') {
+        content = JSON.stringify(mcuItems, null, 2);
+        mimeType = 'application/json';
+        filename = 'marvel-archive-backup.json';
+      } else {
+        const headers = ['ID', 'Title', 'Release Date', 'Chrono Order', 'Phase', 'Universe', 'Format', 'Watched', 'Watched Episodes', 'Total Episodes', 'Runtime Mins', 'Priority', 'Post Credits', 'Rating', 'Notes', 'Trello URL'];
+        const rows = mcuItems.map(i => [
+          i.id,
+          `"${(i.title || '').replace(/"/g, '""')}"`,
+          i.releaseDate,
+          i.chronoOrder || '',
+          i.phase,
+          i.universe || 'MCU-616',
+          i.type,
+          i.watched ? 'TRUE' : 'FALSE',
+          i.watchedEpisodes || 0,
+          i.totalEpisodes || 1,
+          i.runtimeMins || 0,
+          i.priority || 'Recommended',
+          `"${(i.postCredits || 'None').replace(/"/g, '""')}"`,
+          i.rating || 0,
+          `"${(i.notes || '').replace(/"/g, '""')}"`,
+          i.trelloUrl || ''
+        ].join(','));
+        content = [headers.join(','), ...rows].join('\n');
+        mimeType = 'text/csv';
+        filename = 'marvel-archive-export.csv';
+      }
+
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`);
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].title) {
+            mcuItems = parsed;
+            saveToStorage();
+            renderAll();
+            showToast(`Imported ${parsed.length} items`);
+          } else {
+            showToast('Invalid JSON format');
+          }
+        } catch (err) {
+          showToast('Error reading JSON file');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetData() {
+      mcuItems = structuredClone(INITIAL_MCU_DATA);
+      saveToStorage();
+      closeResetModal();
+      resetFilters();
+      showToast('Restored 127 original Trello titles');
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('translate-y-12', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-12', 'opacity-0');
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
